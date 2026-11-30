@@ -5,14 +5,15 @@
 @media(max-width:460px){.stats{gap:6px;font-size:11px}.bar{gap:4px}.brand{font-size:17px}.stat{gap:2px}.headtools button{font-size:10px}.bottom{grid-template-columns:78px 1fr}.legend{gap:6px}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}.mission h1{font-size:18px}}
 [hidden]{display:none!important}.tabs,.skills,.research{display:flex;flex-wrap:wrap;gap:4px}.tabs{margin-bottom:5px}.tabs button{border:0;border-radius:0;background:transparent;border-bottom:2px solid transparent}.tabs button[aria-pressed=true]{border-color:#edb87b;color:#fae1b9}.skills button{background:#384337;border-color:#718e70;color:#d8efd3;font-size:11px;padding:4px 8px}.skills:empty{display:none}.research button{font-size:12px;text-align:left;min-height:40px}.field{background:#576661}.actions{grid-template-columns:repeat(5,minmax(0,1fr))}.action canvas{width:35px;height:32px}.action{grid-template-columns:35px 1fr}.bar{background:#192323}.panel{background:#202a28}.bottom{grid-template-columns:clamp(110px,11vw,180px) minmax(230px,.84fr) minmax(420px,1.4fr)}.key{opacity:.7}.launch{flex-wrap:wrap;justify-content:flex-end}@media(max-width:820px){.bottom{grid-template-columns:85px 1fr}.catalog{grid-column:1/-1}.actions{grid-template-columns:repeat(4,minmax(0,1fr))}.mission{align-items:flex-start}.launch{max-width:64%}.launch select{max-width:130px}}@media(max-width:540px){.actions{grid-template-columns:repeat(3,minmax(0,1fr))}.launch{max-width:54%}.missionTitle{min-width:108px}.launch button{padding:5px}.field>#map{height:48dvh;min-height:260px}}
 #portrait{width:55px;height:45px;background:radial-gradient(ellipse at 48% 62%,#48564a,#25312f 70%);border:1px solid #4f6359;border-radius:3px}.unitmeta{flex:1}.skills:not(:empty){min-height:0}.tabs{border-bottom:1px solid #424f46}.action{background:linear-gradient(130deg,#36423d,#29332f);border-color:#46554b}.action:disabled{opacity:.64}.action[hidden]{display:none}.cost{line-height:1.18}.research button{flex:1;padding:7px 9px}.research button[disabled]{opacity:.7}.tools{backdrop-filter:blur(4px)}button.primary{color:#282820}.field{box-shadow:0 1px 0 #87908244 inset}@media(max-width:760px){#portrait{width:40px;height:34px}}
+.research{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:5px}.research button{display:grid;align-content:start;gap:4px;background:#2c3933}.research button small{font-size:10px;font-weight:450;color:#c5d2c7}.research button span{font:10px ui-monospace,monospace;color:#a1d9bf}.research button:not(:disabled){border-color:#8cb194}.catalog{align-self:start}.actions,.research{max-height:172px;overflow-y:auto;scrollbar-color:#728979 #242c28}.tabs button{padding:5px 8px}.tactics button{line-height:1.15}
 </style></head><body>
 <header class="bar"><div class="brand"><span class="emblem" aria-hidden="true"><i></i><i></i><i></i></span>DUSTLINE</div><div class="stats"><div class="stat" title="Minerai"><span>◆</span><small>MINERAI</small><b id="ore">180</b></div><div class="stat" title="Population"><span>⬡</span><small>UNITÉS</small><b id="pop">5/30</b></div><div class="stat"><span>◷</span><small>CHRONO</small><b id="time">00:00</b></div></div><div class="headtools"><button id="sound" aria-label="Activer le son"></button><button id="help">Commandes</button><button class="hidden" id="pause" aria-label="Pause">Ⅱ</button></div></header>
 <main><div class="mission"><div class="missionTitle"><div><div class="kicker">Dustline / Escarmouche</div><h1 id="mapTitle">Caldeira de verre</h1></div><span class="brief">Explorez la caldeira. Détruisez le noyau adverse.</span></div><div class="launch"><select id="sector" aria-label="Champ de bataille"><option value="caldera">Caldeira de verre</option><option value="canyon">Les Trois Ponts</option></select><select id="level" aria-label="Difficulté"><option value="easy">Recrue</option><option value="normal" selected>Standard</option><option value="hard">Vétéran</option></select><button id="start" class="primary">Lancer la mission ↗</button></div></div>
 <div class="shell"><div class="field"><canvas id="map" width="1280" height="640" tabindex="0" aria-label="Champ de bataille interactif"></canvas><div class="live"><i></i><span id="status">EN ATTENTE</span></div><div class="tools"><button id="minus" aria-label="Dézoomer">−</button><output id="zoomValue">1×</output><button id="plus" aria-label="Zoomer">+</button><button id="expand" aria-pressed="false">⛶ Grand écran</button></div><div class="notice" id="notice" role="status"></div></div>
 <div class="bottom"><div class="panel miniwrap"><div class="minihead">Radar</div><canvas id="mini" width="300" height="150" aria-label="Radar. Cliquer pour centrer la caméra."></canvas></div>
-<div class="panel selection"><div class="info"><canvas id="portrait" width="96" height="78" aria-hidden="true"></canvas><div class="unitmeta"><b id="sel">Noyau</b><p id="selInfo">Deux extracteurs au travail.</p></div><button id="clear" title="Vider la sélection (Échap)">Désélectionner</button></div><div class="tactics"><button id="army">Armée</button><button id="multi" title="Ajouter ou retirer des unités au clic ou au toucher" aria-pressed="false">Sélection ±</button><button id="moveBtn">Déplacer</button><button id="advance">Avancer et tirer</button><button id="stop">Stop</button></div><div class="skills" id="skills"></div><div class="groupLine"><span>GROUPES</span><button data-group="1">1</button><button data-group="2">2</button><button data-group="3">3</button><button id="rally">Ralliement</button><button id="assign" title="Puis cliquez sur le groupe à mémoriser">Mémoriser</button></div></div>
-<div class="panel catalog"><div class="tabs"><button id="tab-troops">Troupes</button><button id="tab-build">Bâtiments</button><button id="tab-tech">Technologie</button></div><div id="research" class="research"></div><div id="actions" class="actions"></div><div id="queue" class="queue"></div></div></div>
-<div class="legend"><span><i></i>Votre colonie</span><span><i class="enemy"></i>Faction adverse</span><span><i class="neutral"></i>Relais minier</span><span><i style="background:#c7a1d8"></i>Gisement riche</span><span class="hint">Clic · sélectionner &nbsp; Maj · ajouter / retirer &nbsp; Clic droit · ordre &nbsp; Molette · zoom</span></div></div></main>
+<div class="panel selection"><div class="info"><canvas id="portrait" width="96" height="78" aria-hidden="true"></canvas><div class="unitmeta"><b id="sel">Noyau</b><p id="selInfo">Deux extracteurs au travail.</p></div><button id="clear" title="Vider la sélection (Échap)">Désélectionner</button></div><div class="tactics"><button id="army">Armée</button><button id="multi" title="Ajouter ou retirer des unités au clic ou au toucher" aria-pressed="false">Sélection ±</button><button id="moveBtn" title="Repli sans engager les ennemis (M)">Repli</button><button id="advance">Avancer et tirer</button><button id="stop" title="Rester sur place et tirer à portée (S)">Tenir position</button></div><div class="skills" id="skills"></div><div class="groupLine"><span>GROUPES</span><button data-group="1">1</button><button data-group="2">2</button><button data-group="3">3</button><button id="rally">Ralliement</button><button id="assign" title="Puis cliquez sur le groupe à mémoriser">Mémoriser</button></div></div>
+<div class="panel catalog"><div class="tabs"><button id="tab-troops">Troupes</button><button id="tab-build">Bâtiments</button><button id="tab-tech">Améliorations</button></div><div id="research" class="research"></div><div id="actions" class="actions"></div><div id="queue" class="queue"></div></div></div>
+<div class="legend"><span><i></i>Votre colonie</span><span><i class="enemy"></i>Faction adverse</span><span><i class="neutral"></i>Relais minier</span><span><i style="background:#c7a1d8"></i>Gisement riche</span><span class="hint">Clic · sélectionner &nbsp; Maj · ajouter / retirer &nbsp; Clic droit · avancer et engager &nbsp; Molette · zoom</span></div></div></main>
 <dialog id="dialog"><div class="kicker">Dustline / Commandement</div><h2 id="modalTitle"></h2><div id="modalBody"></div><button class="primary" id="modalOk"></button><button class="hidden" id="restart">Recommencer</button></dialog><script>
 
 "use strict";
@@ -71,7 +72,20 @@ function findPath(from,to){
 }
 
 // Elevation-projected figures. Feet stay on the ground while torsos and arms turn toward their target.
-const footTypes=new Set(["crew","warden","lancer","medic"]);
+const footTypes=new Set(["crew","warden","lancer","medic","ranger"]);
+const flying=t=>t==="wing"||t==="bomber";
+const footCache=new Map();
+function footSprite(g,type,team,x,y,scale,angle,walk){
+ const facing=(Math.round(angle*4/Math.PI)+8)%8, stride=(Math.floor(walk*4/Math.PI)%8+8)%8;
+ const key=[type,team,facing,stride].join("/");
+ let tile=footCache.get(key);
+ if(!tile){
+  tile=document.createElement("canvas");tile.width=144;tile.height=112;
+  soldiers(tile.getContext("2d"),type,team,72,76,2,facing*Math.PI/4,stride*Math.PI/4);
+  footCache.set(key,tile);
+ }
+ g.drawImage(tile,x-36*scale,y-38*scale,72*scale,56*scale);
+}
 function soldiers(g,type,team,x,y,scale,angle,step=0){
  const plate=team?"#c86b51":"#4dada6",lit=team?"#ffab78":"#93ddd0",ink="#273238",cloth="#64706a",ivory="#d8d5bc";
  const formation=type==="crew"?[[-9,4],[4,-5],[10,7]]:type==="warden"?[[-6,1],[8,5]]:type==="medic"?[[-4,0],[7,5]]:[[-5,0],[8,6]];
@@ -88,7 +102,8 @@ function soldiers(g,type,team,x,y,scale,angle,step=0){
   limb(p(.5,-1.7,13),p(1.5,1.4,13),"#244c53",1.4);
   for(const k of [-1,1]){limb(p(-.2,k*3.4,10),p(2.8,k*3.1,7.8),plate,2);oval(-.6,k*3.4,10.2,2.3,2,lit)}
   if(type==="warden"){const shield=[p(3,-4,12),p(4,3.4,12),p(4,4,5),p(3,-2,4)];poly(g,shield,"#748f90",ink);limb(p(3,-3,10),p(3,2.5,10),lit,1.2)}
-  if(type==="medic"){const [hx,hy]=p(-3,-1,10);rect(g,hx-2.4,hy-.7,4.8,1.5,"#feffda");rect(g,hx-.7,hy-2.4,1.5,4.8,"#feffda")}
+  if(type==="ranger"){const cape=[p(-3,-3,13),p(0,1,14),p(-3,4,6),p(-6,0,5)];poly(g,cape,"#839078",ink);limb(p(0,2,9),p(15,2,9),"#c4bb96",2);oval(6,2,11,2.2,1.4,lit)}
+   else if(type==="medic"){const [hx,hy]=p(-3,-1,10);rect(g,hx-2.4,hy-.7,4.8,1.5,"#feffda");rect(g,hx-.7,hy-2.4,1.5,4.8,"#feffda")}
   else{const heavy=type==="lancer";limb(p(-1,2.8,heavy?11:8),p(heavy?11:8,2.8,heavy?11:8),heavy?"#b4a080":"#767c74",heavy?3.6:2);oval(heavy?10:7,2.8,heavy?11:8,1.3,1.4,ink)}
  }g.restore()
 }
@@ -173,11 +188,11 @@ function ellipse(g,x,y,rx,ry,col){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*
 function line(g,x,y,x2,y2,col,width=1){g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.strokeStyle=col;g.lineWidth=width;g.stroke()}
 function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function sprite(g,type,team,x,y,scale=1,angle=0,glow=1,walk=0){
- if(footTypes.has(type)){soldiers(g,type,team,x,y,scale,angle,walk);return}
+ if(footTypes.has(type)){footSprite(g,type,team,x,y,scale,angle,walk);return}
  if(["core","barracks","hangar","depot","factory","bulwark","scout"].includes(type)){drawModel(g,type,team,x,y,scale,angle);return}
 
  const main=team===0?"#65bbab":"#dc7765",hi=team===0?"#c9f5d9":"#ffe2b7",dark=team===0?"#376d67":"#8e4e48",metal="#a6a497",light="#d8d2b9",edge="#353c39",shade="#565d55";
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);
+ g.save();g.translate(x,y);g.scale(scale,scale);
  function box(px,py,w,d,z,roof=metal,wall=shade){
   const v=[[px-w,py-d*.2],[px-w*.45,py-d],[px+w*.68,py-d],[px+w,py-d*.25],[px+w*.56,py+d*.62],[px-w*.55,py+d*.62]];
   poly(g,v.map(([a,b])=>[a,b+z]),edge);poly(g,[v[0],v[5],v[4],v[3],[v[3][0],v[3][1]+z],[v[4][0],v[4][1]+z],[v[5][0],v[5][1]+z],[v[0][0],v[0][1]+z]],wall,edge);
@@ -197,6 +212,31 @@ function sprite(g,type,team,x,y,scale=1,angle=0,glow=1,walk=0){
   const r=type==="relay";ellipse(g,4,6,17,8,"#49382d77");box(0,0,17,11,5,metal);box(0,-6,12,8,7,r?"#b29b6d":dark);
   if(r){box(0,-15,6,5,12,"#d2b47c");line(g,0,-16,0,-34,edge,3);poly(g,[[0,-39],[5,-33],[0,-27],[-5,-33]],glow);line(g,-9,-11,-13,-23,edge,2)}
   else{box(0,-12,9,7,7,main);line(g,2,-14,14,-21,edge,5);line(g,2,-15,14,-22,light,2)}
+ } else if(type==="lab"||type==="watch"){
+  ellipse(g,5,7,27,10,"#31373380");box(0,0,26,15,6,dark);
+  if(type==="lab"){
+   box(0,-6,22,12,6,metal);
+   for(const [px,py] of [[-10,-10],[1,-15],[11,-8]]){
+    rect(g,px-4,py-10,8,11,main);ellipse(g,px,py-10,4,2,hi);line(g,px-3,py-8,px-3,py-1,light,1);
+   }
+  }else{
+   box(0,-6,9,7,9,metal);line(g,0,-7,0,-23,light,3);
+   poly(g,[[-14,-27],[-8,-18],[0,-16],[8,-19],[12,-25],[-1,-22]],main,edge);
+   line(g,-2,-20,3,-31,light,2);ellipse(g,3,-31,2,2,hi);
+  }
+ } else if(type==="flak"||type==="arc"){
+  ellipse(g,5,6,16,7,"#34352b88");g.rotate(angle);
+  if(type==="flak"){
+   for(const j of [-1,1]){rect(g,-13,7*j-2,25,5,edge);for(let n=-9;n<=9;n+=6)rect(g,n,7*j-2,3,3,metal)}
+   box(-1,-2,13,8,5,main);for(const j of [-1,1]){box(0,j*5-4,7,3,3,metal);line(g,3,j*5-5,14,j*6-7,light,2)}
+  }else{
+   for(const j of [-1,1]){poly(g,[[-12,9*j],[4,10*j],[13,6*j],[-5,5*j]],metal,edge);ellipse(g,-7,8*j,3,2,hi)}
+   box(-1,-2,10,7,4,dark);ellipse(g,1,-5,6,4,main);ellipse(g,2,-6,3,2,"#d2b9ff");line(g,4,-5,13,-6,hi,2)
+  }
+ } else if(type==="bomber"){
+  ellipse(g,5,14,21,6,"#40372b66");g.rotate(angle);
+  poly(g,[[-15,-5],[-16,-14],[0,-10],[16,-4],[20,0],[15,4],[-1,10],[-16,14],[-15,5],[-7,0]],metal,edge);
+  box(0,-2,13,5,3,main);for(const k of [-1,1]){rect(g,-13,k*8-2,10,4,dark);rect(g,-15,k*8-1,3,2,"#ffc68b")}ellipse(g,8,-3,4,2,hi)
  } else if(type==="wing"){
   ellipse(g,5,9,16,6,"#473c376e");g.rotate(angle);
   poly(g,[[-12,-4],[-17,-15],[-3,-11],[6,-5],[20,0],[6,5],[-3,11],[-17,15],[-12,4]],metal,edge);
@@ -247,13 +287,19 @@ const kinds={
  lancer:{name:"Lancier",hp:68,speed:34,range:104,damage:12,rate:1.3,cost:78,seconds:9,key:"I",role:"Infanterie antiblindé · salve de zone"},
  medic:{name:"Secouriste",hp:60,speed:38,cost:55,seconds:7,key:"U",role:"Soigne les fantassins proches · soins de groupe"},
  barracks:{name:"Caserne",hp:290,cost:100,seconds:11,key:"C",role:"Entraîne l’infanterie et recherche des optiques"},
- hangar:{name:"Hangar",hp:300,cost:155,seconds:17,key:"H",role:"Produit les ailes delta"},
+ hangar:{name:"Hangar",hp:300,cost:155,seconds:17,key:"H",role:"Produit les Ailes delta et les bombardiers Albatros"},
  depot:{name:"Dépôt",hp:220,cost:75,seconds:10,key:"N",role:"Augmente la capacité de 10 unités"},
  howitzer:{name:"Artilleur",hp:100,speed:23,range:157,damage:31,rate:3,cost:145,seconds:14,key:"L",role:"Obus de zone · longue portée, sol"},
  mender:{name:"Dépanneur",hp:85,speed:39,cost:80,seconds:9,key:"D",role:"Répare les véhicules et bâtiments proches"},
  wing:{name:"Aile delta",hp:70,speed:67,range:83,damage:12,rate:.95,cost:105,seconds:11,key:"J",role:"Aéronef rapide · franchit la faille"},
  turret:{name:"Tourelle",hp:235,range:132,damage:18,rate:1.05,cost:95,seconds:9,key:"T",role:"Défense fixe"},
  factory:{name:"Atelier",hp:330,cost:140,seconds:12,key:"F",role:"Produit les véhicules et recherche des plaques"},
+ ranger:{name:"Veilleur",hp:55,speed:36,range:134,damage:15,rate:1.65,cost:88,seconds:10,key:"Y",role:"Tireur de précision · dégâts doublés contre l’infanterie"},
+ flak:{name:"Autour",hp:116,speed:40,range:112,damage:10,rate:.85,cost:95,seconds:10,key:"K",role:"Blindé antiaérien · dégâts doublés contre les aéronefs"},
+ bomber:{name:"Albatros",hp:119,speed:50,range:92,damage:33,rate:3.2,cost:160,seconds:16,key:"P",role:"Bombardier · frappe de zone au sol"},
+ arc:{name:"Arpenteur",hp:94,speed:42,range:86,damage:13,rate:1.25,cost:110,seconds:12,key:"Z",role:"Véhicule électrique · l’arc rebondit vers une deuxième cible terrestre"},
+ lab:{name:"Laboratoire",hp:270,cost:130,seconds:14,key:"O",role:"Produit les Arpenteurs et développe les soins et la cadence"},
+ watch:{name:"Observatoire",hp:175,cost:80,seconds:8,key:"W",role:"Révèle les unités dans un rayon de 245"},
  core:{name:"Noyau",hp:690,range:94,damage:11,rate:1.5}
 };
 const modes={easy:{power:.58,income:.6,train:28,first:135,interval:100},normal:{power:1,income:1.5,train:14,first:102,interval:77},hard:{power:1,income:2.8,train:9,first:78,interval:62}};
@@ -262,11 +308,11 @@ const fighter=u=>mobile(u.type)&&!!kinds[u.type].damage;
 let units,minerals,elapsed,selected,nextId,phase,build,relayControl,aiAt,raidAt,raids,config,shots,pings,selectionBox,pointer,announceUntil,lastHud=0;
 let sound=false,audio,selectedText="",priorPhase,modalType;
 let multiSelect=false,command=null,assignMode=false,squads=[[],[],[]],lastTap=null,aiCount=0,shells=[],dust=[];
-const canHit=(u,v)=>v.hp>0&&(v.type!=="wing"||["crew","scout","wing","turret","core"].includes(u.type));
+const canHit=(u,v)=>v.hp>0&&(!flying(v.type)||["crew","scout","wing","flak","turret","core"].includes(u.type));
 const mechanized=u=>!footTypes.has(u.type);
 function cancelTools(){build=null;command=null;assignMode=false}
 function deselect(){multiSelect=false;selected.clear();cancelTools();lastTap=null;hud()}
-function stopUnits(){for(const u of group()){u.goal=null;u.enemy=null;u.route=null;u.gather=false;u.attackMove=false;u.repair=null}cancelTools();hud();say("Position tenue.")}
+function stopUnits(){for(const u of group()){u.goal=null;u.enemy=null;u.contact=null;u.anchor=null;u.hold=true;u.route=null;u.gather=false;u.attackMove=false;u.repair=null}cancelTools();hud();say("Position tenue.")}
 function squad(n,save){if(phase!=="play")return;const i=n-1;
  if(save){squads[i]=group().filter(u=>mobile(u.type)).map(u=>u.id);say(squads[i].length?"Groupe "+n+" mémorisé.":"Groupe "+n+" effacé.")}
  else{const ids=new Set(squads[i]);selected=new Set(living(0).filter(u=>ids.has(u.id)).map(u=>u.id));say(selected.size?"Groupe "+n+" sélectionné.":"Groupe "+n+" vide.")}
@@ -280,7 +326,7 @@ function beep(freq=400,length=.065){
 function say(msg){$("notice").textContent=msg;$("notice").style.display="block";announceUntil=now()+3.4}
 function unit(type,team,x,y){const u={id:nextId++,type,team,x,y,hp:kinds[type].hp,cool:0,buff:0,walk:0,angle:team?2.7:-.42,cd:0,goal:null,enemy:null,queue:[],timer:0,cargo:false,load:0,vein:null,work:0,gather:true};units.push(u);return u}
 function reset(){
- activeTab="troops";science=[{},{}];scans=[];fields=[];intel.fill(0);discovered.fill(0);lastIntel=0;multiSelect=false;cancelTools();squads=[[],[],[]];lastTap=null;aiCount=0;shells=[];dust=[];resetCamera();phase="ready";units=[];shots=[];pings=[];elapsed=0;nextId=1;minerals=[220,200];relayControl=0;selected=new Set();build=null;selectionBox=null;pointer=null;aiAt=6;raids=0;
+ nextVision=0;activeTab="troops";science=[{},{}];scans=[];fields=[];intel.fill(0);discovered.fill(0);lastIntel=0;multiSelect=false;cancelTools();squads=[[],[],[]];lastTap=null;aiCount=0;shells=[];dust=[];resetCamera();phase="ready";units=[];shots=[];pings=[];elapsed=0;nextId=1;minerals=[220,200];relayControl=0;selected=new Set();build=null;selectionBox=null;pointer=null;aiAt=6;raids=0;
  config=modes[$("level").value];raidAt=config.first;
  baseSites.forEach((p,t)=>{
   const d=t?-1:1;unit("core",t,p.x,p.y);
@@ -292,23 +338,23 @@ function reset(){
  });selected.add(units[0].id);$("start").innerHTML='Lancer la mission <span>↗</span>';$("level").disabled=false;$("pause").classList.add("hidden");$("notice").style.display="none";hud()
 }
 function start(){
- config=modes[$("level").value];raidAt=config.first;phase="play";$("level").disabled=true;$("pause").classList.remove("hidden");$("start").innerHTML='Pause tactique <span>Ⅱ</span>';camera.zoom=window.innerWidth<700?1.1:1.52;camera.x=baseSites[0].x+120;camera.y=baseSites[0].y-55;refreshIntel();beep(440);say("Infanterie prête · Explorez les accès au relais.");hud()
+ config=modes[$("level").value];raidAt=config.first;phase="play";$("level").disabled=true;$("pause").classList.remove("hidden");$("start").innerHTML='Pause tactique <span>Ⅱ</span>';camera.zoom=window.innerWidth<700?1.1:1.52;camera.x=baseSites[0].x+120;camera.y=baseSites[0].y-55;refreshIntel();beep(440);say("Clic droit pour avancer et engager. Repli pour décrocher.");hud()
 }
 function living(t){return units.filter(u=>u.team===t&&u.hp>0)}
 function group(){return units.filter(u=>selected.has(u.id)&&u.hp>0)}
 function allArmy(){multiSelect=false;cancelTools();selected=new Set(living(0).filter(u=>fighter(u)||support(u)).map(u=>u.id));build=null;beep(340);hud()}
 function nearest(origin,list){let best=null,d=Infinity;for(const u of list){const n=dist(origin,u);if(n<d){d=n;best=u}}return best}
 function population(t){return living(t).reduce((n,u)=>n+(mobile(u.type)?1:0)+u.queue.length,0)}
-function order(point,target,advance=false){
+function order(point,target,advance=true){
  const army=group().filter(u=>mobile(u.type));if(!army.length){say("Sélectionnez des unités mobiles.");return}
  const ore=nearest(point,veins),wide=Math.ceil(Math.sqrt(army.length));let ignored=0;
  army.forEach((u,i)=>{
-  u.route=null;u.attackMove=advance;u.repair=null;
+  u.contact=null;u.anchor=null;u.hold=false;u.nextSearch=0;u.route=null;u.attackMove=advance;u.repair=null;
   if(target?.team===1&&fighter(u)&&!canHit(u,target)){ignored++;return}
   u.enemy=target?.team===1&&fighter(u)?target:null;if(u.enemy)u.lastContact={x:target.x,y:target.y};u.goal=null;u.gather=false;
   if(u.type==="worker"&&dist(point,ore)<30){u.vein=ore;u.gather=true;return}
   if(support(u)&&target?.team===0&&target!==u&&(u.type==="medic"?footTypes.has(target.type):mechanized(target))){u.repair=target;return}
-  if(!u.enemy){const p={x:clamp(point.x+(i%wide-(wide-1)/2)*17,8,W-8),y:clamp(point.y+(Math.floor(i/wide)-Math.floor((army.length-1)/wide)/2)*17,8,H-8)};u.goal=u.type==="wing"?p:accessible(p)}
+  if(!u.enemy){const p={x:clamp(point.x+(i%wide-(wide-1)/2)*17,8,W-8),y:clamp(point.y+(Math.floor(i/wide)-Math.floor((army.length-1)/wide)/2)*17,8,H-8)};u.goal=flying(u.type)?p:accessible(p)}
  });pings.push({...point,life:1,enemy:target?.team===1});if(ignored)say("Cette unité ne peut pas viser les aéronefs.");beep(target?210:320)
 }
 function production(type,team){
@@ -333,40 +379,41 @@ function validSite(p){return [[0,0],[16,0],[-16,0],[0,15],[0,-15]].every(([x,y])
 function place(p){if(!validSite(p)){say("Choisissez un emplacement libre dans le rayon turquoise.");return}if(minerals[0]<kinds[build].cost){build=null;hud();return}minerals[0]-=kinds[build].cost;const u=unit(build,0,p.x,p.y);u.work=kinds[build].seconds;u.hp=kinds[build].hp*.35;selected=new Set([u.id]);build=null;beep(250);say("Construction en cours.");hud()}
 function move(u,p,dt,stop=2){
  if(u.type==="bulwark"&&u.buff>0)return false;
- const fly=u.type==="wing",target=fly?p:accessible(p),d=dist(u,target);if(d<=stop+.1){u.route=null;return true}
+ const fly=flying(u.type),target=fly?p:accessible(p),d=dist(u,target);if(d<=stop+.1){u.route=null;return true}
  let aim=target;
  if(!fly){
-  if(!u.route||dist(u.route.to,target)>13||u.route.until<elapsed){
+  if(!u.route||dist(u.route.to,target)>13){
    const nodes=direct(u,target)?[]:findPath(u,target).slice();
-   u.route={to:{...target},nodes,until:elapsed+3};
+   u.route={to:{...target},nodes};
   }
   const nodes=u.route.nodes;while(nodes.length&&dist(u,nodes[0])<2)nodes.shift();
   aim=nodes[0]||target
  }
- const a=Math.atan2(aim.y-u.y,aim.x-u.x),step=Math.min(dist(u,aim),kinds[u.type].speed*(u.type==="crew"&&u.buff>0?1.8:1)*dt,Math.max(0,d-stop));
+ const a=Math.atan2(aim.y-u.y,aim.x-u.x),step=Math.min(dist(u,aim),kinds[u.type].speed*(u.type==="crew"&&u.buff>0?1.8:1)*(science[u.team].gait&&mechanized(u)&&!fly?1.2:1)*dt,Math.max(0,d-stop));
  const next={x:u.x+Math.cos(a)*step,y:u.y+Math.sin(a)*step};
  if(!fly&&!passable(next)){u.route=null;return false}
  if(!fly&&!footTypes.has(u.type)&&elapsed>=(u.nextDust||0)){u.nextDust=elapsed+.29;dust.push({x:u.x-Math.cos(a)*8,y:u.y-Math.sin(a)*8,life:.65})}
  u.walk+=step*.31;u.x=next.x;u.y=next.y;u.angle=a;return false
 }
-function hit(u,amount){if(u.hp<=0)return;u.hp-=amount*(u.type==="warden"&&u.buff>0?.4:1)*(science[u.team].plating&&mobile(u.type)&&mechanized(u)&&u.type!=="wing"?.82:1);if(u.hp<=0)pings.push({x:u.x,y:u.y,life:1,blast:true})}
+function hit(u,amount){if(u.hp<=0)return;u.hp-=amount*(u.type==="warden"&&u.buff>0?.4:1)*(science[u.team].plating&&mobile(u.type)&&mechanized(u)&&!flying(u.type)?.82:1);if(u.hp<=0)pings.push({x:u.x,y:u.y,life:1,blast:true})}
 function tick(dt){
  if(phase!=="play")return;elapsed+=dt;const sides=[living(0),living(1)],cores=sides.map(side=>side.find(u=>u.type==="core"));
+ if(elapsed>=nextVision){updateContacts(sides);nextVision=elapsed+.10}
  const presence=sides.map(s=>s.some(u=>fighter(u)&&dist(u,relay)<61));
  const sign=Number(presence[0])-Number(presence[1]);relayControl=clamp(relayControl+sign*dt/7,-1,1);
  if(relayControl>=1)minerals[0]+=dt*2.4;if(relayControl<=-1)minerals[1]+=dt*2.4;
  minerals[1]+=dt*config.income;
  if(elapsed>=aiAt){
   aiAt=elapsed+config.train;
-  const priorities=[["factory",35,-77,38],["depot",90,75,47],["hangar",130,-71,-61]];
+  const priorities=[["factory",35,-77,38],["depot",90,75,47],["hangar",130,-71,-61],["lab",165,55,-72],["watch",210,-115,5]];
   for(const [type,at,dx,dy] of priorities){if(elapsed<at||sides[1].some(u=>u.type===type)||minerals[1]<kinds[type].cost)continue;
    const pos=accessible({x:cores[1].x+dx,y:cores[1].y+dy});const site=unit(type,1,pos.x,pos.y);site.work=kinds[type].seconds;site.hp*=.35;minerals[1]-=kinds[type].cost;break}
-  const roster=["crew","lancer","warden","medic","bulwark","scout","howitzer","wing"].filter(type=>eligibleTech(1,producers[type]));
+  const roster=["crew","lancer","warden","medic","bulwark","scout","ranger","flak","howitzer","wing","arc","bomber"].filter(type=>eligibleTech(1,producers[type]));
   if(roster.length&&production(roster[aiCount%roster.length],1))aiCount++;
   if(elapsed>46&&raids===0&&$("level").value!=="easy"){
    const pick=sides[1].find(v=>v.type==="crew"&&!v.detached);if(pick){pick.goal={...relay};pick.detached=true}
   }
-  if(elapsed>120&&minerals[1]>220)study("optics",1)
+  if(elapsed>120&&minerals[1]>220){for(const key of ["optics","mining","plating","cycle","aviation"])if(study(key,1))break}
  }
  if(elapsed>=raidAt){
   raidAt+=config.interval;raids++;const force=sides[1].filter(u=>fighter(u)||support(u));
@@ -387,42 +434,46 @@ function tick(dt){
    const dest=u.cargo?cores[t]:u.vein;
    if(move(u,dest,dt,u.cargo?29:10)){
     u.load+=dt;if(u.load>(u.cargo?.35:2.8)){
-     if(u.cargo)minerals[t]+=(u.payload||17);else u.payload=u.vein.rich?44:17;u.cargo=!u.cargo;u.load=0
+     if(u.cargo)minerals[t]+=(u.payload||17);else u.payload=(u.vein.rich?44:17)+(science[t].mining?6:0);u.cargo=!u.cargo;u.load=0
     }
    }continue
   }
   if(u.enemy?.hp<=0)u.enemy=null;
   if(u.enemy){if(inSight(u.enemy,t)){u.lastContact={x:u.enemy.x,y:u.enemy.y}}else{u.enemy=null;u.goal=u.lastContact||null;u.attackMove=true}}
-  if(t&&u.cool===0&&abilityDefs[u.type]){
-   const nearby=nearest(u,foes.filter(v=>v.hp>0&&dist(v,u)<110));
+  if(t&&u.cool===0&&abilityDefs[u.type]&&elapsed>=(u.nextCast||0)){
+   u.nextCast=elapsed+.4;const nearby=nearest(u,foes.filter(v=>v.hp>0&&v.visible&&dist(v,u)<110));
    if(nearby){if(["warden","crew","bulwark"].includes(u.type))cast(u.type,null,1,[u]);
-    if(u.type==="lancer"&&nearby.type!=="wing")cast("lancer",nearby,1,[u]);
+    if(u.type==="lancer"&&!flying(nearby.type))cast("lancer",nearby,1,[u]);
     if(u.type==="medic"&&sides[t].some(v=>footTypes.has(v.type)&&v.hp<kinds[v.type].hp*.7&&dist(v,u)<70))cast("medic",null,1,[u])}
   }
   if(t===0&&u.goal&&!u.enemy&&!u.attackMove){if(move(u,u.goal,dt))u.goal=null;continue}
   if(support(u)){
    if(u.repair?.hp<=0)u.repair=null;
    const ally=u.repair||nearest(u,sides[t].filter(v=>v!==u&&v.hp>0&&(u.type==="medic"?footTypes.has(v.type):mechanized(v))&&!v.work&&v.hp<kinds[v.type].hp-.1&&dist(u,v)<74));
-   if(ally&&dist(u,ally)<=74&&!ally.work&&ally.hp<kinds[ally.type].hp){ally.hp=Math.min(kinds[ally.type].hp,ally.hp+dt*8);if(u.cd<=0){u.cd=.5;shots.push({x:u.x,y:u.y,tx:ally.x,ty:ally.y-4,repair:true,life:.18})}continue}
+   if(ally&&dist(u,ally)<=74&&!ally.work&&ally.hp<kinds[ally.type].hp){ally.hp=Math.min(kinds[ally.type].hp,ally.hp+dt*(u.type==="medic"&&science[t].triage?12:8));if(u.cd<=0){u.cd=.5;shots.push({x:u.x,y:u.y,tx:ally.x,ty:ally.y-4,repair:true,life:.18})}continue}
    if(u.repair&&dist(u,ally)>55){move(u,ally,dt,51);continue}
   }
-  const foe=spec.range?(u.enemy||nearest(u,foes.filter(e=>canHit(u,e)&&dist(u,e)<=sight(u)+55&&inSight(e,t)))):null;
+  const foe=spec.range?(u.enemy||chooseContact(u,foes)):null;
+  if(foe&&!u.enemy&&!u.goal&&!u.anchor&&!u.hold&&fighter(u))u.anchor={x:u.x,y:u.y};
   if(foe&&dist(u,foe)<=spec.range+boostRange(u)+(mobile(foe.type)?5:18)){
    u.angle=Math.atan2(foe.y-u.y,foe.x-u.x);
-   if(u.cd<=0){u.cd=spec.rate;const power=spec.damage*(t?config.power:1)*(u.type==="lancer"&&mobile(foe.type)&&mechanized(foe)?1.65:1);
-    if(u.type==="howitzer")shells.push({x:u.x,y:u.y,tx:foe.x,ty:foe.y,t,life:.72,power});
-    else{hit(foe,power);shots.push({x:u.x,y:u.y-3,tx:foe.x,ty:foe.y-4,t,life:.15})}
+   if(u.cd<=0){u.cd=spec.rate*(science[t].cycle&&mobile(u.type)?.85:1);const power=spec.damage*(t?config.power:1)*(science[t].aviation&&flying(u.type)?1.25:1)*(u.type==="ranger"&&footTypes.has(foe.type)?2:1)*(u.type==="flak"&&flying(foe.type)?2:1)*(u.type==="lancer"&&mobile(foe.type)&&mechanized(foe)?1.65:1);
+    if(u.type==="howitzer"||u.type==="bomber")shells.push({x:u.x,y:u.y,tx:foe.x,ty:foe.y,t,life:.72,power});
+    else{hit(foe,power);
+     if(u.type==="arc"){const other=nearest(foe,foes.filter(e=>e!==foe&&e.visible&&!flying(e.type)&&e.hp>0&&dist(e,foe)<42));if(other){hit(other,power*.65);shots.push({x:foe.x,y:foe.y-3,tx:other.x,ty:other.y-3,t,arc:true,life:.19})}}
+     shots.push({x:u.x,y:u.y-3,tx:foe.x,ty:foe.y-4,t,life:.15})}
    }
   }else if(mobile(u.type)){
-   if(u.enemy&&fighter(u))move(u,u.enemy,dt);
+   if(foe&&fighter(u)&&!u.hold)move(u,foe,dt,Math.max(2,spec.range+boostRange(u)-3));
+   else if(!u.goal&&u.anchor&&!u.hold){if(move(u,u.anchor,dt))u.anchor=null}
    else if(u.goal){if(move(u,u.goal,dt))u.goal=null}
   }
  }
  // Mild separation keeps groups legible while preserving their issued formation.
  for(const side of sides){const movers=side.filter(u=>mobile(u.type));for(let i=0;i<movers.length;i++)for(let j=0;j<i;j++){
-  const a=movers[i],b=movers[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d<13&&d>.01&&(a.type==="wing")===(b.type==="wing")){const push=(13-d)*dt*2/d;for(const [u,sign] of [[a,1],[b,-1]]){const p={x:u.x+dx*push*sign,y:u.y+dy*push*sign};if(passable(p)||u.type==="wing"){u.x=clamp(p.x,4,W-4);u.y=clamp(p.y,4,H-4)}}}
+  const a=movers[i],b=movers[j],dx=a.x-b.x,dy=a.y-b.y,squared=dx*dx+dy*dy;if(squared<169&&squared>.0001&&flying(a.type)===flying(b.type)){const d=Math.sqrt(squared),push=(13-d)*dt*2/d;for(const [u,sign] of [[a,1],[b,-1]]){if(u.hold||u.type==="bulwark"&&u.buff>0)continue;const p={x:u.x+dx*push*sign,y:u.y+dy*push*sign};if(passable(p)||flying(u.type)){u.x=clamp(p.x,4,W-4);u.y=clamp(p.y,4,H-4)}}}
  }}
- for(const shell of shells){shell.life-=dt;if(shell.life<=0){const p={x:shell.tx,y:shell.ty};for(const foe of sides[1-shell.t])if(foe.type!=="wing"&&dist(p,foe)<34)hit(foe,shell.power*(1-.45*dist(p,foe)/34));pings.push({...p,life:1,blast:true})}}
+ for(const shell of shells){shell.life-=dt;if(shell.life<=0){const p={x:shell.tx,y:shell.ty};for(const foe of sides[1-shell.t])if(!flying(foe.type)&&dist(p,foe)<34)hit(foe,shell.power*(1-.45*dist(p,foe)/34));pings.push({...p,life:1,blast:true})}}
  shells=shells.filter(s=>s.life>0);dust.forEach(p=>p.life-=dt);dust=dust.filter(p=>p.life>0);
  shots.forEach(s=>s.life-=dt);shots=shots.filter(s=>s.life>0);pings.forEach(p=>p.life-=dt);pings=pings.filter(p=>p.life>0);
  scans.forEach(z=>z.time-=dt);scans=scans.filter(z=>z.time>0);
@@ -435,9 +486,14 @@ function tick(dt){
 const support=u=>u.type==="mender"||u.type==="medic";
 const producers={
  worker:"core",crew:"barracks",warden:"barracks",medic:"barracks",lancer:"barracks",
- scout:"factory",bulwark:"factory",mender:"factory",howitzer:"factory",wing:"hangar"
+ scout:"factory",bulwark:"factory",mender:"factory",howitzer:"factory",wing:"hangar",bomber:"hangar",ranger:"barracks",flak:"factory",arc:"lab"
 };
 const researchDefs={
+ mining:{name:"Soutes extensibles",cost:65,seconds:14,site:"core",brief:"+6 minerais à chaque chargement."},
+ gait:{name:"Servomoteurs",cost:95,seconds:18,site:"factory",brief:"+20 % de vitesse aux véhicules terrestres, extracteurs compris."},
+ triage:{name:"Médecine de terrain",cost:85,seconds:16,site:"lab",brief:"+50 % aux soins du Secouriste, y compris les soins de groupe."},
+ cycle:{name:"Accélérateurs",cost:145,seconds:24,site:"lab",brief:"Intervalle entre les tirs des unités mobiles réduit de 15 %."},
+ aviation:{name:"Charges aériennes",cost:125,seconds:20,site:"hangar",brief:"+25 % de dégâts pour les deux aéronefs."},
  plating:{name:"Plaques composites",cost:115,seconds:22,site:"factory",brief:"Réduit de 18 % les dégâts subis par les véhicules."},
  optics:{name:"Optiques d’escouade",cost:85,seconds:16,site:"barracks",brief:"Ajoute 18 de portée à l’infanterie."}
 };
@@ -449,13 +505,45 @@ const abilityDefs={
  scout:{name:"Sonde radar",cool:32,range:220,brief:"Révèle pendant 9 s la zone visée à moins de 220."},
  bulwark:{name:"Ancrage",cool:16,duration:6,brief:"Immobilise le blindé pendant 6 s et augmente sa portée de 45."}
 };
+let nextVision=0;
 let science,scans,fields,activeTab="troops",mapKey="caldera",lastIntel=0;
 let discovered=new Uint8Array(80*40),intel=new Uint8Array(80*40);
 const fog=document.createElement("canvas");fog.width=80;fog.height=40;const fogCtx=fog.getContext("2d");
 const supply=t=>Math.min(60,20+living(t).filter(u=>u.type==="depot"&&!u.work).length*10);
 function elevated(p){const i=cellAt(p);return !!(highBytes[i>>3]&(1<<(i%8)))}
-const sight=u=>(u.type==="wing"?181:u.type==="core"?172:mobile(u.type)?130:103)+(elevated(u)?32:0);
-function inSight(p,t){return living(t).some(u=>dist(u,p)<sight(u))||scans.some(z=>z.team===t&&dist(z,p)<z.r)}
+const sight=u=>(u.type==="watch"?(u.work?70:245):flying(u.type)?181:u.type==="core"?172:mobile(u.type)?130:103)+(elevated(u)?32:0);
+// Build exact visibility once per simulation step and share it between combat and rendering.
+function inSight(p,t){
+ if(p.team===1-t && typeof p.visible==="boolean")return p.visible;
+ return units.some(u=>u.team===t&&u.hp>0&&Math.hypot(u.x-p.x,u.y-p.y)<sight(u))||scans.some(z=>z.team===t&&dist(z,p)<z.r)
+}
+function updateContacts(sides){
+ for(const t of [0,1]){
+  const observers=sides[t],sensors=scans.filter(z=>z.team===t);
+  for(const e of sides[1-t]){
+   e.visible=observers.some(u=>{const dx=u.x-e.x,dy=u.y-e.y,r=sight(u);return dx*dx+dy*dy<r*r})||sensors.some(z=>dist(z,e)<z.r);
+  }
+ }
+}
+function chooseContact(u,foes){
+ const mobileGun=fighter(u),range=kinds[u.type].range+boostRange(u);
+ const radius=mobileGun&&!u.hold?Math.max(range+18,sight(u)):range+18;
+ const limit=u.anchor&&!u.goal?105:Infinity;
+ const valid=e=>e&&e.hp>0&&e.visible&&canHit(u,e)&&dist(u,e)<=radius&&(!u.anchor||dist(u.anchor,e)<=limit+range);
+ if(valid(u.contact)&&((mobileGun&&!u.hold)||dist(u,u.contact)<=range+(mobile(u.contact.type)?5:18)))return u.contact;
+ u.contact=null;
+ if(elapsed<(u.nextSearch||0))return null;
+ u.nextSearch=elapsed+.14+(u.id%5)*.017;
+ let best=Infinity;
+ for(const e of foes){
+  if(!valid(e))continue;
+  const distance=dist(u,e),inRange=distance<=range+(mobile(e.type)?5:18);
+  if((u.hold||!mobileGun)&&!inRange)continue;
+  const score=distance+(inRange?0:200)+(kinds[e.type].damage?0:25);
+  if(score<best){u.contact=e;best=score}
+ }
+ return u.contact
+}
 function shown(u){return phase==="ready"||phase==="ended"||u.team===0||inSight(u,0)}
 function refreshIntel(){
  intel.fill(0);
@@ -469,7 +557,7 @@ function refreshIntel(){
  for(let i=0;i<intel.length;i++){const a=i*4;im.data[a]=13;im.data[a+1]=22;im.data[a+2]=31;im.data[a+3]=Math.round((discovered[i]?104:168)*(1-intel[i]/255))}
  fogCtx.putImageData(im,0,0);lastIntel=elapsed
 }
-function boostRange(u){return (elevated(u)&&u.type!=="wing"?16:0)+(science[u.team].optics&&footTypes.has(u.type)?18:0)+(u.type==="bulwark"&&u.buff>0?45:0)}
+function boostRange(u){return (elevated(u)&&!flying(u.type)?16:0)+(science[u.team].optics&&footTypes.has(u.type)?18:0)+(u.type==="bulwark"&&u.buff>0?45:0)}
 function eligibleTech(t,site){return living(t).some(u=>u.type===site&&!u.work)}
 function study(key,t=0){const def=researchDefs[key],host=living(t).find(u=>u.type===def.site&&!u.work&&!u.study);
  if(phase!=="play"||!host||science[t][key]||living(t).some(u=>u.study===key)||minerals[t]<def.cost)return false;
@@ -484,27 +572,38 @@ function cast(type,p=null,team=0,casters=group()){
   if(p&&dist(u,p)>def.range)continue;
   if(type==="scout")scans.push({...p,r:116,time:9,team});
   else if(type==="lancer")shells.push({x:u.x,y:u.y,tx:p.x,ty:p.y,t:team,life:.72,power:58});
-  else if(type==="medic"){for(const a of living(team))if(footTypes.has(a.type)&&dist(a,u)<70)a.hp=Math.min(kinds[a.type].hp,a.hp+32);fields.push({x:u.x,y:u.y,r:70,time:1,team})}
+  else if(type==="medic"){for(const a of living(team))if(footTypes.has(a.type)&&dist(a,u)<70)a.hp=Math.min(kinds[a.type].hp,a.hp+(science[team].triage?48:32));fields.push({x:u.x,y:u.y,r:70,time:1,team})}
   else u.buff=def.duration;
   u.cool=def.cool;fired=true;
   if(type==="scout"||type==="lancer"||type==="medic")break
  }
- if(fired&&!team){command=null;refreshIntel();beep(510);say(def.name+" activé.");hud()}else if(!fired&&!team)say("Hors de portée. Rapprochez l’unité ou changez de cible.");
+ if(fired&&!team){command=null;updateContacts([living(0),living(1)]);refreshIntel();beep(510);say(def.name+" activé.");hud()}else if(!fired&&!team)say("Hors de portée. Rapprochez l’unité ou changez de cible.");
  return fired
 }
 function prepareAbilities(){
  for(const [type,def] of Object.entries(abilityDefs)){const b=document.createElement("button");b.dataset.ability=type;b.title=def.brief;b.onclick=()=>cast(type);$("skills").append(b)}
  for(const [key,def] of Object.entries(researchDefs)){const b=document.createElement("button");b.dataset.study=key;b.title=def.brief;b.onclick=()=>study(key);$("research").append(b)}
 }
+let portraitType;
 function operationsHud(){
  const g=group(),live=phase==="play";
- const portrait=$("portrait").getContext("2d");portrait.clearRect(0,0,96,78);
- if(g.length)sprite(portrait,g[0].type,0,48,52,mobile(g[0].type)?1.85:1.12,-.42);
+ const type=g[0]?.type||"";
+ if(type!==portraitType){const portrait=$("portrait").getContext("2d");portrait.clearRect(0,0,96,78);
+  if(type)sprite(portrait,type,0,48,52,mobile(type)?1.85:1.12,-.42);portraitType=type}
  for(const b of $("skills").children){const type=b.dataset.ability,us=g.filter(u=>u.type===type);b.hidden=!us.length;if(!us.length)continue;const wait=Math.max(0,Math.ceil(Math.min(...us.map(u=>u.cool))));b.textContent=abilityDefs[type].name+(wait?" · "+wait+" s":"");b.disabled=!live||!!wait;b.classList.toggle("active",command==="cast:"+type)}
  $("rally").hidden=!g.some(u=>Object.values(producers).includes(u.type));$("rally").disabled=!live;
- for(const b of $("research").children){const key=b.dataset.study,def=researchDefs[key],work=living(0).find(u=>u.study===key);
- b.textContent=def.name+" · "+(science[0][key]?"acquis":work?Math.ceil(work.studyTime)+" s":!eligibleTech(0,def.site)?"requiert "+kinds[def.site].name:"◆ "+def.cost);
- b.disabled=!live||science[0][key]||!!work||!eligibleTech(0,def.site)||minerals[0]<def.cost}
+ const colony=living(0);
+ let ready=0;
+ for(const b of $("research").children){
+  const key=b.dataset.study,def=researchDefs[key],hosts=colony.filter(site=>site.type===def.site&&!site.work);
+  const work=hosts.find(site=>site.study===key),free=hosts.some(site=>!site.study);
+  const state=science[0][key]?"Acquis":work?"Recherche · "+Math.ceil(work.studyTime)+" s":!hosts.length?"Construire "+kinds[def.site].name:!free?"Bâtiment occupé":"◆ "+def.cost+" · "+def.seconds+" s";
+  if(!b.firstElementChild){const title=document.createElement("strong"),brief=document.createElement("small"),tag=document.createElement("span");title.textContent=def.name;brief.textContent=def.brief;b.replaceChildren(title,brief,tag)}
+  if(b.lastChild.textContent!==state)b.lastChild.textContent=state;
+  b.disabled=!live||science[0][key]||!!work||!free||minerals[0]<def.cost;
+  if(!b.disabled)ready++;
+ }
+ const techLabel="Améliorations"+(ready?" ("+ready+")":"");if($("tab-tech").textContent!==techLabel)$("tab-tech").textContent=techLabel;
  for(const b of $("actions").children){const type=b.dataset.type,site=producers[type],locked=site&&!eligibleTech(0,site);b.hidden=(site?"troops":"build")!==activeTab;b.disabled=!live||!!locked;
  const cost=b.querySelector?.(".cost");if(cost)cost.textContent=locked?"Requiert "+kinds[site].name:"◆ "+kinds[type].cost+" · "+kinds[type].seconds+" s"}
  $("research").hidden=activeTab!=="tech";$("actions").hidden=activeTab==="tech";
@@ -545,10 +644,10 @@ function hud(){
  const g=group(),u=g[0];$("army").disabled=phase!=="play"||!living(0).some(fighter);
  if(build){selectedText="Construction · "+kinds[build].name;$("selInfo").textContent="Cliquez dans la zone de construction. Échap pour annuler."}
  else if(phase==="ready"){selectedText="Centre de commandement";$("selInfo").textContent="Deux extracteurs au travail. Détruisez le noyau adverse."}
- else if(g.length>1){selectedText=g.length+" unités sélectionnées";$("selInfo").textContent="Clic droit · ordre de groupe"}
+ else if(g.length>1){selectedText=g.length+" unités sélectionnées";$("selInfo").textContent=g.every(v=>v.hold)?"Position tenue · tir à portée":"Clic droit · avancer et engager"}
  else if(u){selectedText=kinds[u.type].name;$("selInfo").textContent=Math.ceil(u.hp)+" / "+kinds[u.type].hp+" PV · "+(u.work?"Construction · "+Math.ceil(u.work)+" s":u.type==="worker"?(u.gather?"Récolte automatique":u.goal?"En déplacement":"En attente"):kinds[u.type].role||"Centre de production")}
  else{selectedText="Aucune unité sélectionnée";$("selInfo").textContent="Cliquez sur une unité turquoise ou sélectionnez l’armée."}
- if(g.length===1&&elevated(u)&&mobile(u.type)&&u.type!=="wing")$("selInfo").textContent+=" · Position haute";
+ if(g.length===1&&elevated(u)&&mobile(u.type)&&!flying(u.type))$("selInfo").textContent+=" · Position haute";
  $("sector").disabled=phase!=="ready";operationsHud();$("sel").textContent=selectedText;
  if(command)$("selInfo").textContent=command.startsWith("cast:")?abilityDefs[command.slice(5)].brief:command==="rally"?"Cliquez pour fixer le point de ralliement.":"Choisissez la destination de l’ordre.";
  const mobiles=g.some(v=>mobile(v.type)),playing=phase==="play";
@@ -563,6 +662,7 @@ function hud(){
 }
 function ring(x,y,rx,ry,color,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
 function label(x,y,text,color){ctx.font="bold 10px monospace";const width=ctx.measureText(text).width;rect(ctx,x-width/2-6,y-10,width+12,15,"#222623da");ctx.fillStyle=color;ctx.textAlign="center";ctx.fillText(text,x,y+1);ctx.textAlign="left"}
+let nextRadar=0;
 function draw(){
  view();ctx.drawImage(terrain,0,0);
  for(const cloud of dust){ctx.globalAlpha=.2*cloud.life/.65;ellipse(ctx,cloud.x+(.65-cloud.life)*4,cloud.y,2+(.65-cloud.life)*5,1+(.65-cloud.life)*3,"#eac49a")}ctx.globalAlpha=1;
@@ -573,8 +673,9 @@ function draw(){
  if(phase!=="ready"&&phase!=="ended")ctx.drawImage(fog,0,0,W,H);
  for(const scan of scans.filter(s=>s.team===0))ring(scan.x,scan.y,scan.r,scan.r,"#83e4c988",[5,6]);
  for(const field of fields)if(field.team===0||inSight(field,0))ring(field.x,field.y,field.r*(1-field.time*.65),field.r*(1-field.time*.65),"#b2f4a7");
- const sorted=units.filter(shown).sort((a,b)=>(a.type==="wing")-(b.type==="wing")||a.y-b.y);
+ const sorted=units.filter(shown).sort((a,b)=>Number(flying(a.type))-Number(flying(b.type))||a.y-b.y);
  for(const u of sorted){
+  if(u.x<camera.left-65||u.x>camera.left+camera.width+65||u.y<camera.top-55||u.y>camera.top+camera.height+65)continue;
   const small=mobile(u.type),chosen=selected.has(u.id);
   if(chosen&&small&&u.goal){line(ctx,u.x,u.y,u.goal.x,u.goal.y,"#b4f1cb45");ring(u.goal.x,u.goal.y,4,3,"#b4f1cbaa")}
   if(chosen)ring(u.x,u.y+4,small?17:43,small?10:22,"#a3f4cb");
@@ -588,18 +689,18 @@ function draw(){
   }
   if(u.type==="core")label(u.x,u.y+35,u.team?"NOYAU ADVERSE":"VOTRE NOYAU",u.team?"#ffab94":"#a7f1d5")
  }
- for(const s of shots){line(ctx,s.x,s.y,s.tx,s.ty,s.repair?"#88f1ad":s.t?"#ffa56e":"#b4f7d8",2);ellipse(ctx,s.tx,s.ty,4,3,"#fff0ad")}
+ for(const s of shots){line(ctx,s.x,s.y,s.tx,s.ty,s.arc?"#d5aaff":s.repair?"#88f1ad":s.t?"#ffa56e":"#b4f7d8",2);ellipse(ctx,s.tx,s.ty,4,3,"#fff0ad")}
  for(const s of shells){const f=1-s.life/.72;const x=s.x+(s.tx-s.x)*f,y=s.y+(s.ty-s.y)*f-Math.sin(f*Math.PI)*39;ellipse(ctx,x,y,3,2,"#ffe3a0");ring(s.tx,s.ty,14,7,"#f4b87580",[3,4])}
  for(const p of pings){ctx.globalAlpha=Math.min(1,p.life*2);if(p.blast)ellipse(ctx,p.x,p.y,3+11*p.life,2+8*p.life,"#ffb66d");ring(p.x,p.y,7+(1-p.life)*17,4+(1-p.life)*11,p.enemy?"#ffd1a0":"#daf3d7");ctx.globalAlpha=1}
  if(build&&pointer){sprite(ctx,build,0,pointer.x,pointer.y);ring(pointer.x,pointer.y,30,16,validSite(pointer)?"#89ffd3":"#f47360")}
  if(selectionBox&&selectionBox.drag){const b=selectionBox;rect(ctx,b.x,b.y,b.end.x-b.x,b.end.y-b.y,"#8ff1cf28");ctx.strokeStyle="#abeed0";ctx.strokeRect(b.x,b.y,b.end.x-b.x,b.end.y-b.y)}
- radarDraw();if(now()>announceUntil)$("notice").style.display="none"
+ const clock=now();if(clock>=nextRadar){radarDraw();nextRadar=clock+.10}if(clock>announceUntil&&$("notice").style.display!=="none")$("notice").style.display="none"
 }
 function show(type){
  if($("dialog").open)return;
  modalType=type;priorPhase=phase;if(phase==="play")phase="paused";$("restart").classList.toggle("hidden",type!=="pause");
  const content={
-  help:["Commandes","<ul><li><b>Sélection.</b> Cliquez sur une unité ou tracez un cadre. Maj + clic ou Maj + cadre ajoute ou retire les unités. Le bouton Sélection ± fait de même sur écran tactile. Un double clic sélectionne le même type à l’écran. Cliquez sur le sol ou appuyez sur Échap pour tout désélectionner.</li><li><b>Ordres.</b> Clic droit pour déplacer, attaquer ou récolter. Sur écran tactile, sélectionnez puis touchez Déplacer et la destination. Avancer et tirer (G) engage les ennemis rencontrés. Stop (S) annule le trajet.</li><li><b>Groupes.</b> Ctrl + 1, 2 ou 3 mémorise la sélection. Appuyez sur le chiffre pour la rappeler. Vous pouvez aussi utiliser Mémoriser puis le numéro.</li><li><b>Base.</b> La caserne forme l’infanterie. Construisez un atelier pour les blindés, un hangar pour l’aviation et des dépôts pour augmenter la capacité. Les recherches se trouvent dans l’onglet Technologie.</li><li><b>Capacités.</b> Sélectionnez une escouade pour voir ses capacités. X active la première disponible. Pour une salve ou un radar, cliquez ensuite sur une zone à portée.</li><li><b>Caméra.</b> Molette pour zoomer. Flèches, glisser avec le bouton du milieu ou toucher le radar pour se déplacer.</li><li><b>Mission.</b> Détruisez le noyau rouge. Occupez le relais pendant 7 s pour gagner 2,4 minerais/s. Les troupes terrestres franchissent la faille par les ponts. Un extracteur rapporte 44 minerais par voyage depuis un gisement violet, contre 17 depuis un gisement vert. Les hauteurs de la Caldeira augmentent la vision et la portée des troupes au sol.</li></ul>","Compris"],
+  help:["Commandes","<ul><li><b>Sélection.</b> Cliquez sur une unité ou tracez un cadre. Maj + clic ou Maj + cadre ajoute ou retire les unités. Le bouton Sélection ± fait de même sur écran tactile. Un double clic sélectionne le même type à l’écran. Cliquez sur le sol ou appuyez sur Échap pour tout désélectionner.</li><li><b>Ordres.</b> Clic droit au sol ou Avancer et tirer (G) pour engager les ennemis rencontrés, puis reprendre le trajet. Au repos, les combattants interceptent les contacts proches et reviennent à leur poste. Repli (M) donne priorité au déplacement. Tenir position (S) ordonne de tirer sans poursuivre. Sur écran tactile, choisissez un ordre puis une destination.</li><li><b>Groupes.</b> Ctrl + 1, 2 ou 3 mémorise la sélection. Appuyez sur le chiffre pour la rappeler. Vous pouvez aussi utiliser Mémoriser puis le numéro.</li><li><b>Base.</b> La caserne forme l’infanterie. Construisez un atelier pour les blindés, un hangar pour l’aviation et des dépôts pour augmenter la capacité. L’observatoire étend la vision. Le laboratoire produit les Arpenteurs et débloque deux recherches. L’onglet Améliorations indique les effets, coûts et prérequis.</li><li><b>Capacités.</b> Sélectionnez une escouade pour voir ses capacités. X active la première disponible. Pour une salve ou un radar, cliquez ensuite sur une zone à portée.</li><li><b>Caméra.</b> Molette pour zoomer. Flèches, glisser avec le bouton du milieu ou toucher le radar pour se déplacer.</li><li><b>Mission.</b> Détruisez le noyau rouge. Occupez le relais pendant 7 s pour gagner 2,4 minerais/s. Les troupes terrestres franchissent la faille par les ponts. Un extracteur rapporte 44 minerais par voyage depuis un gisement violet, contre 17 depuis un gisement vert. Les hauteurs de la Caldeira augmentent la vision et la portée des troupes au sol.</li></ul>","Compris"],
   pause:["Pause tactique","<p>La simulation est suspendue.</p>","Reprendre la mission"],
   confirm:["Recommencer ?","<p>La progression de cette escarmouche sera effacée.</p>","Garder ma partie"],
   win:["Secteur sécurisé","<p>Le noyau adverse est tombé après "+formatTime(elapsed)+". Votre colonie contrôle la faille d’ocre.</p>","Nouvelle escarmouche"],
@@ -617,7 +718,7 @@ function clickMap(p,e){
  const u=pick(p);
  if(command?.startsWith("cast:")){cast(command.slice(5),p);return}
  if(command==="rally"){for(const host of group().filter(v=>Object.values(producers).includes(v.type)))host.rally=accessible(p);command=null;say("Point de ralliement fixé.");hud();return}
- if(command){order(p,u,command==="advance");command=null;hud();return}
+ if(command){order(p,command==="move"?null:u,command==="advance");command=null;hud();return}
  if(u?.team===0){
   const modify=e.shiftKey||multiSelect;const repeat=lastTap&&lastTap.id===u.id&&now()-lastTap.t<.35&&mobile(u.type)&&!modify;
   lastTap={id:u.id,t:now()};
@@ -676,6 +777,6 @@ prepareAbilities();$("rally").onclick=()=>{cancelTools();command="rally";hud()};
 for(const id of ["troops","build","tech"])$("tab-"+id).onclick=()=>{activeTab=id;hud()};
 $("sector").onchange=e=>chooseSector(e.target.value);
 reset();let previous=performance.now();
-function frame(ms){const dt=Math.min(.12,(ms-previous)/1000);previous=ms;if(!$("dialog").open){camera.x+=(Number(arrowKeys.has("ArrowRight"))-Number(arrowKeys.has("ArrowLeft")))*420*dt/camera.zoom;camera.y+=(Number(arrowKeys.has("ArrowDown"))-Number(arrowKeys.has("ArrowUp")))*420*dt/camera.zoom}tick(dt);draw();if(ms-lastHud>180){hud();lastHud=ms}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(ms){const dt=Math.min(.12,(ms-previous)/1000);previous=ms;if(!$("dialog").open){camera.x+=(Number(arrowKeys.has("ArrowRight"))-Number(arrowKeys.has("ArrowLeft")))*420*dt/camera.zoom;camera.y+=(Number(arrowKeys.has("ArrowDown"))-Number(arrowKeys.has("ArrowUp")))*420*dt/camera.zoom}tick(dt);draw();if(ms-lastHud>275){hud();lastHud=ms}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 
 </script></body></html>
