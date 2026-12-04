@@ -13,6 +13,7 @@
 .squadHeading,.squadRoster,.squadActions{display:flex;gap:6px}.squadHeading{align-items:center;justify-content:space-between;margin-bottom:7px}.squadRoster{margin-bottom:8px}.squadAlly{width:50%;text-align:left}.squadAlly strong,.squadAlly small{display:block}.squadAlly small{color:#c6d6c6;font-size:10px;min-height:14px}.allyTrack{display:block;height:3px;background:#233e34;margin:3px 0}.allyTrack i{height:100%;background:#79cba7;display:block}
 .squadActions{display:grid;grid-template-columns:1fr 1fr}.squadActions button,#squadControls button{font-size:12px}#squadPanel button[aria-pressed=true],#squadToggle[aria-expanded=true]{border-color:#d6b271;color:#ffe1a0}#squadHint button{margin-top:4px}
 @media(max-width:600px){#squadControls{left:5px;bottom:6px}.squadActions button,#squadControls button{padding:5px;font-size:11px}}
+.buildTabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.buildTabs [aria-pressed=true]{color:#ffe0a2;background:#394737;border-color:#c3a572}#modalBody .micro{margin:12px 0 5px}dialog{max-height:88dvh;overflow-y:auto}
 </style></head>
 <body class="lobby"><header><div class="brand"><i></i>DUSTLINE</div><a href="./index.html">Mode stratégie</a><div class="spacer"></div><div class="score ingame"><span class="ally" id="killsA">0</span><span class="muted">/</span><span class="foe" id="killsB">0</span><span id="clock">00:00</span></div><div class="settings"><button id="audio" aria-pressed="false">Son ♩</button><button id="help">Aide</button><button class="ingame" id="pause">Pause</button></div></header>
 <main class="main"><div class="field"><canvas id="map" aria-label="Arène de la Faille, déplacement et ciblage" tabindex="0"></canvas><div class="float way ingame"><span id="objective"></span><button id="eventInfo" title="Rejoindre le sanctuaire actif">Sanctuaire</button></div><div class="mapTools ingame"><button id="march">Avancer et combattre · F</button><button id="cancelCast" hidden>Annuler le sort</button><button id="zoom">Vue tactique</button></div><div id="squadControls" class="ingame" hidden>
@@ -39,6 +40,80 @@ champs.push({name:'Nacre',role:'Gardienne des marées',desc:'Guide une lame de r
  ['Balise de nacre','♢',50,17,'beacon',225,18,'Pose une balise qui soigne les alliés proches et révèle le terrain pendant 9 s.'],
  ['Déferlante','◎',86,28,'breaker',275,200,'Une vague circulaire étourdit chaque ennemi touché pendant 0,9 s.']]});
 const goods=[['Bottes de piste',220,'+28 en vitesse','speed',28],['Lame solaire',300,'+22 en attaque','atk',22],['Cotte de schiste',310,'+190 PV max.','maxHp',190],['Prisme ancien',310,'+30 % aux pouvoirs offensifs','power',.3],['Source lunaire',235,'+100 mana max. et +2 mana/s','maxMp',100],['Gantelet vivant',410,'Soigne de 18 % des attaques de base','drain',.18]];
+goods.push(
+ ['Gants du duelliste',230,'Attaques de base 20 % plus fréquentes.','attackRate',.20],
+ ['Arc à trois encoches',455,'Trois impacts consécutifs sur la même unité en 4 s infligent 62 dégâts supplémentaires.'],
+ ['Plaques de basalte',240,'Réduit de 9 les dégâts de chaque attaque de base reçue.','plating',9],
+ ['Broche du dernier rempart',460,'Sous 35 % de vie, le coup qui te menace déclenche un bouclier de 125 PV pour 4 s. Recharge de 32 s.'],
+ ['Fil de soie vive',230,'Renforce de 30 % tes soins et les boucliers que tu accordes.','care',.30],
+ ['Lanterne du veilleur',385,'Toutes les 5 s, soigne de 32 PV le héros allié blessé le plus proche à 145 pas et lui rend 12 mana.'],
+ ['Grimoire des intervalles',240,'Réduit de 12 % la recharge de tes techniques.','recovery',.12],
+ ['Sceau de rémanence',420,'Après un sort, ta prochaine attaque dans les 5 s inflige 50 dégâts supplémentaires à une unité.']
+);
+const buildRoles=['DPS','Support','Tank','Mage'];
+const roleGoods={DPS:[6,7,1,5,0],Support:[10,11,4,0],Tank:[8,9,2,5,0],Mage:[12,13,3,4,0]};
+const roleRelics={DPS:[0],Support:[1,0],Tank:[1,0],Mage:[2,0]};
+const botBuilds=[[8,2,9,0],[6,7,1,0],[12,3,13,4],[10,11,4,0]];
+let shopRole='Tank';
+function restoreBy(source,ally,amount){
+ let gained=Math.min(ally.maxHp-ally.hp,amount*(1+(source.care||0)));
+ if(gained<=0)return;
+ ally.hp+=gained;
+ if(ally.kind==='hero'&&ally!==source)ally.helpers.set(source,clock)
+}
+function guardBy(source,ally,amount,life){
+ let ward=amount*(1+(source.care||0));
+ if(ally.wardEnd>clock&&ally.wardHP>ward)return;
+ ally.wardHP=ward;ally.wardEnd=clock+life;
+ if(ally.kind==='hero'&&ally!==source)ally.helpers.set(source,clock)
+}
+function pulseLantern(a){
+ if(!a.bag.includes(11)||(a.lanternAt||0)>clock)return;
+ let ally=nearest(a,165,e=>e!==a&&e.team===a.team&&e.kind==='hero'&&active(e)&&e.hp<e.maxHp&&near(e,a,145));
+ a.lanternAt=clock+(ally?5:.5);
+ if(ally){restoreBy(a,ally,32);ally.mp=Math.min(ally.maxMp,ally.mp+12);effect('arc',a,ally,'#99debb',.3)}
+}
+function strikePower(a,b){
+ let n=a.atk;
+ if(isBuilding(b)||a.kind!=='hero')return n;
+ if(a.bag.includes(7)){
+  let count=a.volleyTarget===b&&a.volleyUntil>=clock?a.volleyCount+1:1;
+  a.volleyTarget=b;a.volleyCount=count%3;a.volleyUntil=clock+4;
+  if(count===3){n+=62;effect('impact',b,b,'#f1cb85',.3,14)}
+ }
+ if(a.bag.includes(13)&&a.echoUntil>clock){a.echoUntil=0;n+=50;effect('impact',b,b,'#c3a7ff',.36,13)}
+ return n
+}
+function purchase(a,i){
+ let g=goods[i];if(!g||a.bag.length>=4||a.bag.includes(i)||a.gold<g[1])return false;
+ a.bag.push(i);a.gold-=g[1];if(g[3])a[g[3]]=(a[g[3]]||0)+g[4];
+ if(g[3]==='maxHp')a.hp+=g[4];if(g[3]==='maxMp')a.mp+=g[4];return true
+}
+function inShopRange(){return active(hero)&&near(hero,home[0],108)}
+function buy(i){if(inShopRange()&&purchase(hero,i)){tone(625);hud()}}
+function sell(i){
+ let g=goods[i],idx=hero.bag.indexOf(i);if(!inShopRange()||idx<0||!g)return;
+ hero.bag.splice(idx,1);hero.gold+=Math.floor(g[1]*.65);
+ if(g[3])hero[g[3]]-=g[4];
+ if(g[3]==='maxHp')hero.hp=clamp(hero.hp-g[4],1,hero.maxHp);
+ if(g[3]==='maxMp')hero.mp=clamp(hero.mp-g[4],0,hero.maxMp);
+ if(i===7)hero.volleyTarget=null;if(i===13)hero.echoUntil=0;hud()
+}
+function renderShop(){
+ const canBuy=inShopRange(),full=hero.bag.length>=4;
+ $('modalTitle').textContent='Échoppe de la fontaine';
+ let html='<p>'+Math.floor(hero.gold)+' or · '+(canBuy?'Achats et reventes disponibles.':'Reviens à la fontaine pour acheter ou revendre (B).')+'</p>';
+ html+='<div class="buildTabs" aria-label="Familles d’équipement">'+[...buildRoles,'Tous'].map(role=>'<button data-build="'+role+'" aria-pressed="'+(shopRole===role)+'">'+role+'</button>').join('')+'</div>';
+ html+='<div class="micro">Équipement · '+hero.bag.length+'/4 emplacements</div><div class="items">';
+ for(let i of roleGoods[shopRole]||goods.keys()){
+  let g=goods[i],owned=hero.bag.includes(i);
+  html+='<button class="item" data-item="'+i+'" '+(owned||full||!canBuy||hero.gold<g[1]?'disabled':'')+'>'+g[0]+' <b>'+(owned?'Équipé':g[1]+' or')+'</b><small>'+g[2]+'</small></button>'
+ }
+ html+='</div>'+shopRelics(canBuy);
+ if(hero.bag.length)html+='<div class="micro">Revente · 65 % du prix</div><div class="buildTabs">'+hero.bag.map(i=>'<button data-sell="'+i+'" '+(!canBuy?'disabled':'')+'>Vendre '+goods[i][0]+' · '+Math.floor(goods[i][1]*.65)+' or</button>').join('')+'</div>';
+ $('modalBody').innerHTML=html
+}
+
 const W=1440,H=890, home=[{x:126,y:766},{x:1314,y:124}],P=(x,y)=>({x,y});
 const lanes=[
  [home[0],P(175,600),P(205,282),P(321,170),P(610,133),P(1005,112),home[1]],
@@ -84,7 +159,7 @@ function upgradeSpell(a,i){
 }
 function shopRelics(inBase){
  let html='<div class="micro">Objets actifs</div><div class="items">';
- relics.forEach((v,i)=>{let own=hero.relicBag.includes(i);html+='<button class="item" data-relic="'+i+'" '+(own||!inBase||hero.gold<v.price?'disabled':'')+'>'+v.name+' <b>'+(own?'✓':v.price+' or')+'</b><small>'+v.desc+' · '+v.cool+' s</small></button>'});
+ relics.forEach((v,i)=>{if(roleRelics[shopRole]&&!roleRelics[shopRole].includes(i))return;let own=hero.relicBag.includes(i);html+='<button class="item" data-relic="'+i+'" '+(own||!inBase||hero.gold<v.price?'disabled':'')+'>'+v.name+' <b>'+(own?'✓':v.price+' or')+'</b><small>'+v.desc+' · '+v.cool+' s</small></button>'});
  return html+'</div>'
 }
 function buyRelic(i){
@@ -97,7 +172,7 @@ function useRelic(i){
  if(i===0&&hero.hp>=hero.maxHp&&hero.mp>=hero.maxMp){say('Ta vie et ton mana sont déjà pleins.');return false}
  hero.relicReady[i]=clock+v.cool;
  if(i===0)hero.renew=3;
- if(i===1){for(let ally of entities)if(active(ally)&&ally.team===hero.team&&!isBuilding(ally)&&near(ally,hero,115)){ally.wardHP=Math.max(ally.wardHP||0,110);ally.wardEnd=clock+4}effect('ring',hero,hero,'#f3d288',.55,115)}
+ if(i===1){for(let ally of entities)if(active(ally)&&ally.team===hero.team&&!isBuilding(ally)&&near(ally,hero,115)){guardBy(hero,ally,110,4)}effect('ring',hero,hero,'#f3d288',.55,115)}
  if(i===2)for(let k=0;k<3;k++)hero.cool[k]=Math.max(0,hero.cool[k]-4);
  say(v.name+' · effet activé.');tone(500,.14);hud();return true
 }
@@ -152,7 +227,7 @@ function tidalSpell(a,type,p,n){
 }
 function tidalStep(dt){
  for(let w of wards)if(w.until>clock&&clock>=w.pulse){w.pulse+=1;
- for(let e of entities)if(active(e)&&e.team===w.a.team&&!isBuilding(e)&&near(w,e,w.r))e.hp=Math.min(e.maxHp,e.hp+w.n)}
+ for(let e of entities)if(active(e)&&e.team===w.a.team&&!isBuilding(e)&&near(w,e,w.r))restoreBy(w.a,e,w.n)}
  wards=wards.filter(w=>w.until>clock);
  for(let b of tideBlades){let velocity=335*(b.a.talents[0]===1?1.2:1),length=velocity*dt;
  if(b.returning){let dist=d(b,b.a);b.dx=(b.a.x-b.x)/(dist||1);b.dy=(b.a.y-b.y)/(dist||1);length=Math.min(length,dist)}
@@ -229,7 +304,7 @@ function terrainArt(){
  disk(tc,campAt.x,campAt.y,45,24,'#536055');for(let i=0;i<12;i++){let t=i*.524;disk(tc,campAt.x+43*Math.cos(t),campAt.y+23*Math.sin(t),4,3,'#939882')}
 }
 function actor(kind,team,pos,spec){let a=Object.assign({id:++uid,kind,team,x:pos.x,y:pos.y,maxHp:190,hp:190,atk:20,range:42,speed:82,r:10,cd:0,period:1.05,dir:team===1?-1:1,step:0,vx:0,vy:0,walkUntil:0,facing:team===1?Math.PI:0,swing:null,windup:null,travel:null,lane:1,idx:1,slow:0,root:0,stun:0,shield:0,shieldEnd:0,haste:0,target:null},spec);a.hp=a.maxHp;entities.push(a);return a}
-function champion(team,id,lane,player=false){let s=champs[id],base=home[team],p=player?P(base.x+38,base.y-23):P(base.x+(team?-1:1)*(21+lane*15),base.y+lane*9-12);return actor('hero',team,p,{champ:id,lane,player,maxHp:s.hp,maxMp:s.mp,mp:s.mp,atk:s.atk,range:s.range,speed:s.speed,r:15,period:id===0?1.04:.92,level:1,xp:0,gold:240,bag:[],power:1,drain:0,cool:[0,0,0,0],kills:0,deaths:0,assists:0,contributors:new Map(),lastHits:0,ranks:[1,1,1,1],points:0,relicBag:[],relicReady:[0,0,0],stops:[],approach:null,renew:0,talents:[],dead:0,recall:0,think:1,retreat:false,idx:team===0?1:lanes[lane].length-2})}
+function champion(team,id,lane,player=false){let s=champs[id],base=home[team],p=player?P(base.x+38,base.y-23):P(base.x+(team?-1:1)*(21+lane*15),base.y+lane*9-12);return actor('hero',team,p,{champ:id,lane,player,maxHp:s.hp,maxMp:s.mp,mp:s.mp,atk:s.atk,range:s.range,speed:s.speed,r:15,period:id===0?1.04:.92,level:1,xp:0,gold:240,bag:[],power:1,drain:0,cool:[0,0,0,0],kills:0,deaths:0,assists:0,contributors:new Map(),helpers:new Map(),lastHits:0,ranks:[1,1,1,1],points:0,relicBag:[],relicReady:[0,0,0],stops:[],approach:null,renew:0,talents:[],dead:0,recall:0,think:1,retreat:false,idx:team===0?1:lanes[lane].length-2})}
 function spawnWave(first=false){wave++;for(let team=0;team<2;team++)for(let lane=0;lane<3;lane++){let route=lanes[lane],dir=team?-1:1,idx=team?route.length-1:0;let start=route[idx],next=route[idx+dir];if(first){idx+=dir;start=route[idx];next=route[idx+dir]}let len=d(start,next),vx=(next.x-start.x)/len,vy=(next.y-start.y)/len;
 for(let j=0;j<(wave%3===0?5:4);j++){let siege=j===4,ranged=j>=2;let side=j%2?10:-10,back=Math.floor(j/2)*15;actor('creep',team,P(start.x-vy*side-vx*back,start.y+vx*side-vy*back),{lane,idx:idx+dir,offset:side,siege,ranged,range:siege?137:ranged?105:34,maxHp:(siege?295:ranged?115:180)+Math.min(wave,24)*4,atk:(siege?36:ranged?17:19)+Math.min(wave,24)*.7,speed:81,r:siege?12:8,period:siege?1.6:1.1,cd:j*.12})}}}
 const talentBook=[
@@ -245,7 +320,7 @@ function manaCost(a,i){return Math.ceil(champs[a.champ].spells[i][2]*(a.champ===
 function talentsPanel(){if(mode!=='play'||$('modal').open)return;resetInput();shopOpen=false;const tier=talentTier(hero);$('modalTitle').textContent='Talents de '+champs[chosen].name;let body=rankBook();[talentBook[chosen],masteries].forEach((list,k)=>{body+='<p>Niveau '+(k===0?3:7)+' · '+(hero.talents.length>k?'Spécialisation choisie':tier===k?'Choisis un talent':'À débloquer')+'</p><div class="items">';list.forEach((v,i)=>{body+='<button class="item" data-talent="'+i+'" '+(tier===k?'':'disabled')+'>'+v[0]+(hero.talents[k]===i?' ✓':'')+'<small>'+v[1]+'</small></button>'});body+='</div>'});$('modalBody').innerHTML=body;$('modal').showModal();frameAt=0}
 $('talents').onclick=talentsPanel;relics.forEach((v,i)=>$('relic'+i).onclick=()=>useRelic(i));
 function newGuardian(){actor('guardian',2,campAt,{maxHp:1150,atk:53,range:61,speed:72,period:1.2,r:22,angry:false})}
-function init(){resetSquad();resetTides();resetInput();bolts=[];tracks=[];pointer=null;entities=[];particles=[];pending=[];clock=0;ranksAt=0;nextWave=19;wave=0;scores=[0,0];buffUntil=[0,0];guardianAt=0;visibleEnemies=[];aim=-1;view=false;frozen=false;marker=null;refreshAt=0;toastUntil=0;$('msg').hidden=true;$('pause').textContent='Pause';$('zoom').textContent='Vue tactique';for(let team=0;team<2;team++){actor('core',team,home[team],{maxHp:3150,atk:70,range:160,r:40,speed:0,period:1.15});for(let l=0;l<3;l++)actor('tower',team,towerPlaces[l][team],{maxHp:1600,atk:70,range:161,r:22,lane:l,speed:0,period:1.05})}hero=champion(0,chosen,1,true);champion(0,(chosen+1)%champs.length,0);champion(0,(chosen+2)%champs.length,2);squadAllies=entities.filter(a=>a.kind==='hero'&&a.team===0&&!a.player);squadSelect(-1);for(let l=0;l<3;l++)champion(1,(l+chosen+1)%champs.length,l);newGuardian();spawnWave(true);mode='play';camera=P(hero.x,hero.y);$('draft').hidden=true;$('finish').hidden=true;document.body.classList.remove('lobby');buildSpells();hud();canvas.focus();say('Les éclaireurs sont déjà sur les voies. Rejoins la première vague.',5)}
+function init(){shopRole=['Tank','DPS','Mage','Support'][chosen];resetSquad();resetTides();resetInput();bolts=[];tracks=[];pointer=null;entities=[];particles=[];pending=[];clock=0;ranksAt=0;nextWave=19;wave=0;scores=[0,0];buffUntil=[0,0];guardianAt=0;visibleEnemies=[];aim=-1;view=false;frozen=false;marker=null;refreshAt=0;toastUntil=0;$('msg').hidden=true;$('pause').textContent='Pause';$('zoom').textContent='Vue tactique';for(let team=0;team<2;team++){actor('core',team,home[team],{maxHp:3150,atk:70,range:160,r:40,speed:0,period:1.15});for(let l=0;l<3;l++)actor('tower',team,towerPlaces[l][team],{maxHp:1600,atk:70,range:161,r:22,lane:l,speed:0,period:1.05})}hero=champion(0,chosen,1,true);champion(0,(chosen+1)%champs.length,0);champion(0,(chosen+2)%champs.length,2);squadAllies=entities.filter(a=>a.kind==='hero'&&a.team===0&&!a.player);squadSelect(-1);for(let l=0;l<3;l++)champion(1,(l+chosen+1)%champs.length,l);newGuardian();spawnWave(true);mode='play';camera=P(hero.x,hero.y);$('draft').hidden=true;$('finish').hidden=true;document.body.classList.remove('lobby');buildSpells();hud();canvas.focus();say('Les éclaireurs sont déjà sur les voies. Rejoins la première vague.',5)}
 function say(t,secs=2.8){$('msg').textContent=t;$('msg').hidden=false;toastUntil=clock+secs}
 function tone(hz,len=.1,type='sine'){if(!sounding||!synth)return;let o=synth.createOscillator(),g=synth.createGain();o.type=type;o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(Math.max(45,hz*.57),synth.currentTime+len);g.gain.setValueAtTime(.043,synth.currentTime);g.gain.exponentialRampToValueAtTime(.001,synth.currentTime+len);o.connect(g);g.connect(synth.destination);o.start();o.stop(synth.currentTime+len)}
 function effect(type,a,b,color,life=.35,r=18){particles.push({type,x:a.x,y:a.y,x2:b.x,y2:b.y,color,life,max:life,r})}
@@ -258,11 +333,14 @@ function addXP(a,n){if(a.level>=12)return;a.xp+=n;while(a.level<12&&a.xp>=thresh
 function threshold(a){return 85+38*(a.level-1)}
 function finish(team){mode='end';aim=-1;document.querySelector('dialog[open]')?.close();$('finish').hidden=false;$('outcome').textContent=team===0?'Victoire':'Défaite';$('summary').textContent='Cœur '+(team===0?'adverse':'allié')+' détruit · '+timeText(clock)+' · '+hero.kills+' élim. / '+hero.deaths+' morts / '+hero.assists+' assist. · '+hero.lastHits+' derniers coups';$('msg').hidden=true;tone(team===0?720:150,.6);hud()}
 function hit(src,b,n){if(!active(b)||protectedCore(b)||mode!=='play')return;if(b.kind==='guardian'){b.angry=true;b.target=src}if(b.recall){b.recall=0;if(b.player)say('Rappel interrompu par des dégâts.')}n*=src.team<2&&buffUntil[src.team]>clock?1.22:1;if(src.forgeEnd>clock)n*=1.20;
+ if(b.bag?.includes(9)&&!(b.rempartAt>clock)&&b.hp-n<=b.maxHp*.35){
+  guardBy(b,b,125,4);b.rempartAt=clock+32;effect('ring',b,b,'#d7c6a5',.45,30)
+ }
  recordAssistDamage(src,b,n);if(b.wardHP&&b.wardEnd>clock){let ward=Math.min(n,b.wardHP);b.wardHP-=ward;n-=ward}
  let soak=Math.min(b.shield,n);if(b.champ===0&&soak)b.riposte=Math.min(100,(b.riposte||0)+soak*.6);b.shield-=soak;n-=soak;b.hp=Math.max(0,b.hp-n);b.flash=clock+.12;if(b.hp>0)return;
  if(b.kind==='core'){finish(src.team);return}let heroes=entities.filter(e=>e.kind==='hero'&&active(e)&&e.team===src.team);
  if(b.kind==='tower'){effect('ring',b,b,'#f8c783',.8,56);heroes.forEach(e=>{e.gold+=96;addXP(e,58)});say((b.team?'Tour ennemie détruite':'Tour alliée perdue')+' · '+['voie haute','voie médiane','voie basse'][b.lane],4)}
- if(b.kind==='hero'){awardAssists(src,b);b.directive=null;b.deaths++;clearOrders(b);b.riposte=b.wardHP=b.renew=0;interrupt(b);b.travel=null;haltMotion(b);if(b.player){aim=-1;stopSquadAim();resetInput()}b.dead=clock+7+b.level*1.6;b.target=null;b.dest=null;b.recall=0;b.shield=0;scores[src.team<2?src.team:1-b.team]+=src.team<2?1:0;if(src.kind==='hero'){src.kills++;src.gold+=112}heroes.filter(e=>near(e,b,330)).forEach(e=>addXP(e,98));if(b.player||src.player)say(b.player?'Ton héros est tombé. Retour à la fontaine après la réapparition.':'Héros adverse éliminé · +112 or',4);tone(b.player?110:src.player?550:180,.18)}
+ if(b.kind==='hero'){awardAssists(src,b);b.helpers.clear();b.echoUntil=0;b.volleyTarget=null;b.directive=null;b.deaths++;clearOrders(b);b.riposte=b.wardHP=b.renew=0;interrupt(b);b.travel=null;haltMotion(b);if(b.player){aim=-1;stopSquadAim();resetInput()}b.dead=clock+7+b.level*1.6;b.target=null;b.dest=null;b.recall=0;b.shield=0;scores[src.team<2?src.team:1-b.team]+=src.team<2?1:0;if(src.kind==='hero'){src.kills++;src.gold+=112}heroes.filter(e=>near(e,b,330)).forEach(e=>addXP(e,98));if(b.player||src.player)say(b.player?'Ton héros est tombé. Retour à la fontaine après la réapparition.':'Héros adverse éliminé · +112 or',4);tone(b.player?110:src.player?550:180,.18)}
  if(b.kind==='creep'){heroes.filter(e=>near(e,b,260)).forEach(e=>addXP(e,b.siege?39:25));if(src.kind==='hero'){src.gold+=b.siege?48:25;src.lastHits++;if(src.player)effect('gold',b,b,'#ffe19a',.6,b.siege?48:25)}}
  if(b.kind==='guardian'){guardianAt=clock+100;if(src.team<2){buffUntil[src.team]=clock+65;heroes.forEach(e=>{e.gold+=125;addXP(e,110)});say('Gardien vaincu · '+(src.team?'L’ennemi':'Ton équipe')+' gagne 22 % de dégâts pendant 65 s.',5)}}
 }
@@ -307,13 +385,13 @@ function planPath(start,end){
  let g=cost[k]+weight+clearance[j];if(g>=cost[j])continue;if(cost[j]===Infinity)front.push(j);cost[j]=g;parent[j]=k}
  }
  if(from!==to&&parent[to]<0)return [];
- let raw=[goal];for(let cur=to;cur!==from&&cur>=0;cur=parent[cur])raw.push(centre(cur));raw.reverse();
+ let raw=[goal];for(let cur=to;cur!==from&&cur>=0;cur=parent[cur])raw.push(centre(cur));raw.push(centre(from));raw.reverse();
  let out=[],anchor=start;for(let i=0;i<raw.length;){let j=i;while(j+1<raw.length&&walkLine(anchor,raw[j+1]))j++;out.push(raw[j]);anchor=raw[j];i=j+1}return out
 }
 function steerPoint(a,b){
  let id=cellOf(b),changed=a.routeId!==id||(!a.route?.length&&clock>=a.repath);
  if(changed||!a.route){a.route=planPath(a,b);a.routeId=id;a.repath=clock+.35}
- while(a.route.length>1&&near(a,a.route[0],8))a.route.shift();
+ while(a.route.length>1&&near(a,a.route[0],9)&&walkLine(a,a.route[1]))a.route.shift();
  if(a.route.length===1&&navigable(b)&&cellOf(a.route[0])===id&&walkLine(a,b))return b;
  return a.route[0]
 }
@@ -322,19 +400,21 @@ function rotateTo(a,x,y,dt){
  let angle=Math.atan2(y,x),delta=Math.atan2(Math.sin(angle-a.facing),Math.cos(angle-a.facing));
  a.facing+=clamp(delta,-12*dt,12*dt);if(Math.abs(Math.cos(a.facing))>.18)a.dir=Math.cos(a.facing)>0?1:-1
 }
-function move(a,b,dt){
+function move(a,b,dt,direct=false){
  if(a.root>clock||a.stun>clock||a.windup||a.travel){haltMotion(a);return}
- let waypoint=steerPoint(a,b);if(!waypoint)return;
+ let waypoint=direct?b:steerPoint(a,b);if(!waypoint)return;
  let dx=waypoint.x-a.x,dy=waypoint.y-a.y,dist=Math.hypot(dx,dy);if(dist<.6){haltMotion(a);return}
  let accel=a.kind==='hero'?[860,1450,1120,1190][a.champ]:800;
  let cruise=a.speed*(a.slow>clock?.58:1)*(a.haste>clock?1.32:1);
- let speed=Math.min(cruise,Math.sqrt(2*accel*dist)),tx=dx/dist*speed,ty=dy/dist*speed;
+ let brakingDistance=a.route?.length>1?dist+12:dist;
+ let speed=Math.min(cruise,Math.sqrt(2*accel*brakingDistance)),tx=dx/dist*speed,ty=dy/dist*speed;
  let change=Math.hypot(tx-a.vx,ty-a.vy)||1,ratio=Math.min(1,accel*dt/change);
  a.vx+=(tx-a.vx)*ratio;a.vy+=(ty-a.vy)*ratio;
  let advance=Math.hypot(a.vx,a.vy)*dt,scale=Math.min(1,dist/(advance||1)),nx=a.x+a.vx*dt*scale,ny=a.y+a.vy*dt*scale;
  let next=P(nx,ny);
  if(!walkLine(a,next)){next=P(a.x+dx/dist*Math.min(dist,cruise*dt),a.y+dy/dist*Math.min(dist,cruise*dt));a.vx=a.vy=0}
- if(walkLine(a,next)){let stride=d(a,next);a.x=next.x;a.y=next.y;a.step+=stride*(a.champ===0?.12:.16);a.walkUntil=clock+.09;if(stride>.15)groundTrace(a)}
+ if(!walkLine(a,next)){haltMotion(a);return}
+ {let stride=d(a,next);a.x=next.x;a.y=next.y;a.step+=stride*(a.champ===0?.12:.16);a.walkUntil=clock+.09;if(stride>.15)groundTrace(a)}
  rotateTo(a,dx,dy,dt)
 }
 const heldArrows=new Set(), preparations={tide:.19,surf:.12,beacon:.28,breaker:.52,zone:.24,dash:.16,shield:.08,blast:.64,bolt:.23,blink:.10,root:.38,rain:.58,chain:.2,frost:.36,heal:.22,vortex:.66};
@@ -360,7 +440,7 @@ function airAndGround(c,cam){
 function directedPoint(a,i,p){let s=champs[a.champ].spells[i],dist=d(a,p);if(!['tide','bolt','surf','dash','blink'].includes(s[4])||dist<=s[5])return p;
  return P(a.x+(p.x-a.x)*s[5]/dist,a.y+(p.y-a.y)*s[5]/dist)}
 
-function interrupt(a){a.windup=null;a.swing=null}
+function interrupt(a){a.windup=null;a.swing=null;a.nextCast=null}
 function resetInput(){heldArrows.clear();keyAim=null;dragOrder=null}
 function cancelAim(){aim=-1;keyAim=null;if(hero){hero.approach=null;interrupt(hero)}hud()}
 function pickAt(p){let best=null,score=1;for(let b of entities){
@@ -378,9 +458,23 @@ function cast(a,i,p,target=null){
  if(!self)rotateTo(a,p.x-a.x,p.y-a.y,1);
  return true
 }
+function requestTechnique(i,p,target=null){
+ if(!hero.windup&&!hero.travel)return cast(hero,i,p,target);
+ if(hero.windup?.i===i||hero.cool[i]>.01)return false;
+ if(champs[chosen].spells[i][4]==='chain'&&(!active(target)||isBuilding(target)))return false;
+ hero.nextCast={i,p:P(p.x,p.y),target};say('À suivre · '+champs[chosen].spells[i][0],1.3);return true
+}
+function playNextTechnique(a){
+ let cmd=a.nextCast;if(!cmd)return false;
+ a.nextCast=null;
+ if(cmd.target&&(!active(cmd.target)||!canSee(cmd.target))){say('Enchaînement annulé · cible perdue.');return false}
+ let point=cmd.target||cmd.p;
+ if(cast(a,cmd.i,point,cmd.target))return true;
+ say('Enchaînement indisponible · vérifie la portée et le mana.');return false
+}
 function advanceCast(a){
  let w=a.windup;if(!w)return false;
- if(a.stun>clock||(a.root>clock&&['dash','blink','surf'].includes(w.type))){a.windup=null;return false}
+ if(a.stun>clock||(a.root>clock&&['dash','blink','surf'].includes(w.type))){a.windup=null;a.nextCast=null;return false}
  if(clock<w.end)return true;a.windup=null;
  if(w.type==='chain'&&(!active(w.target)||d(a,w.target)>champs[a.champ].spells[w.i][5]+15)){if(a.player)say('La cible a quitté la portée.');return true}
  release(a,w.i,w.point,w.target);return true
@@ -395,7 +489,7 @@ function advanceBolts(dt){
  }bolts=bolts.filter(b=>b.left>.01)
 }
 function advanceTravel(a){const v=a.travel;if(!v)return false;
- if(a.stun>clock||a.root>clock){a.travel=null;return false}
+ if(a.stun>clock||a.root>clock){a.travel=null;a.nextCast=null;return false}
  let t=clamp((clock-v.start)/v.duration,0,1),ease=t*(2-t),pt=P(v.from.x+(v.to.x-v.from.x)*ease,v.from.y+(v.to.y-v.from.y)*ease);
  if(walkLine(a,pt)){a.x=pt.x;a.y=pt.y}else t=1;
  a.step+=.5;
@@ -411,13 +505,13 @@ function resolveSwing(a){let s=a.swing;if(!s)return false;
  if(a.stun>clock||!active(s.target)){a.swing=null;return false}
  if(clock<s.end)return true;a.swing=null;let b=s.target;
  if(d(a,b)>a.range+b.r+13)return false;
- a.cd=Math.max(.08,a.period-(s.end-s.start));a.strike=clock+.16;let ranged=a.range>80;
+ a.cd=Math.max(.08,a.period/(1+(a.attackRate||0))-(s.end-s.start));a.strike=clock+.16;let ranged=a.range>80;
  let color=a.team<2?teamColors[a.team]:'#cbafd5',duration=ranged?clamp(d(a,b)/540,.07,.45):.14;
  effect(ranged?'shot':'slash',a,b,color,duration,6);
  const damage=()=>{if(!active(b))return;
  if(a.champ===1&&a.talents.length){if(a.talents[0]===0)a.haste=clock+1.4;else if(!isBuilding(b))b.slow=clock+1.4}
  let bonus=isBuilding(b)?(a.siege?1.65:a.champ===0&&a.talents?.[0]===1?1.35:1):1;
- hit(a,b,a.atk*bonus);if(a.drain&&active(a))a.hp=Math.min(a.maxHp,a.hp+a.atk*a.drain);
+ hit(a,b,Math.max(1,strikePower(a,b)*bonus-(b.plating||0)));if(a.drain&&active(a))a.hp=Math.min(a.maxHp,a.hp+a.atk*a.drain);
  if(a.player||b.player)tone(ranged?195:105,.07,'triangle')};
  if(ranged)pending.push({at:clock+duration,fn:damage});else damage();return true
 }
@@ -432,7 +526,18 @@ function drawTarget(c,a,i,p,target,color){
  ring(c,end,type==='dash'?24:7,color);return}
  ring(c,p,footprints[type]||20,color,true)
 }
+function drawDashTrail(c,a){
+ let v=a.travel;
+ if(!v||d(a,v.from)<6)return;
+ let angle=Math.atan2(v.to.y-v.from.y,v.to.x-v.from.x),dx=Math.cos(angle),dy=Math.sin(angle);
+ let length=Math.min(d(a,v.from),v.type==='dash'?48:38),color=accents[a.champ];
+ for(let side of [-1,1]){
+  let x=a.x-dy*side*7,y=a.y+dx*side*7;
+  stroke(c,[P(x-dx*length,y-dy*length),P(x-dx*8,y-dy*8),P(x,y)],color+'a6',v.type==='surf'?3:1.6)
+ }
+}
 function groundOverlays(c){
+ for(let a of entities)if(a.travel&&active(a)&&(a.team===0||visibleEnemies.includes(a)))drawDashTrail(c,a);
  if(hero.approach){let q=hero.approach.target||hero.approach.p;c.save();c.setLineDash([4,8]);stroke(c,[hero,q],'#b4d7de',1.4);c.restore()}
  if(hero.dest&&hero.stops.length){c.save();c.setLineDash([3,8]);stroke(c,[hero.dest,...hero.stops.map(o=>o.p)],'#d6c492',1.3);c.restore();for(let j=0;j<hero.stops.length;j++){let q=hero.stops[j].p;disk(c,q.x,q.y,8,8,'#24392f');c.fillStyle='#ffdfa1';c.textAlign='center';c.font='10px sans-serif';c.fillText(String(j+1),q.x,q.y+3)}}
  if(active(hero)&&hero.dest&&hero.route?.length){c.save();c.setLineDash([3,8]);stroke(c,[hero,...hero.route],'#dfd2a580',1.2);c.restore()}
@@ -445,9 +550,16 @@ function groundOverlays(c){
 }
 function driveHero(a,dt){
  let x=Number(heldArrows.has('arrowright'))-Number(heldArrows.has('arrowleft')),y=Number(heldArrows.has('arrowdown'))-Number(heldArrows.has('arrowup'));if(!x&&!y)return false;
- let len=Math.hypot(x,y),p=P(a.x+24*x/len,a.y+24*y/len);
- if(!walkLine(a,p)){let px=P(p.x,a.y),py=P(a.x,p.y);if(x&&walkLine(a,px))p=px;else if(y&&walkLine(a,py))p=py;else{haltMotion(a);return true}}
- let intent=a.route;a.route=[p];a.routeId=cellOf(p);move(a,p,dt);a.route=intent;return true
+ let len=Math.hypot(x,y),step=Math.max(1,a.speed*1.35*dt),ux=x/len,uy=y/len;
+ let canStep=(sx,sy)=>walkLine(a,P(a.x+sx*step,a.y+sy*step));
+ if(!canStep(ux,uy)){
+  if(x&&y&&canStep(x,0)){ux=x;uy=0}
+  else if(x&&y&&canStep(0,y)){ux=0;uy=y}
+  else{haltMotion(a);return true}
+ }
+ // Direct steering checks the next footstep. It reaches the actual bank instead of stopping a stride away.
+ let goal=P(a.x+ux*32,a.y+uy*32);
+ move(a,goal,dt,true);return true
 }
 
 function onward(a,dt){let route=lanes[a.lane],dir=a.team?-1:1;let p=route[a.idx];if(!p)return;let q=P(p.x+(a.offset||0)*.43,p.y+(a.offset||0));if(near(a,q,20)){a.idx=clamp(a.idx+dir,0,route.length-1);p=route[a.idx];q=P(p.x+(a.offset||0)*.43,p.y+(a.offset||0))}move(a,q,dt)}
@@ -455,15 +567,16 @@ function resetLane(a){let route=lanes[a.lane];let i=0;for(let j=1;j<route.length
 function respawn(a){let h=home[a.team];a.x=h.x+(a.team?-1:1)*34;a.y=h.y;a.hp=a.maxHp;a.mp=a.maxMp;a.dead=0;a.retreat=false;a.stun=a.root=a.slow=0;resetLane(a);if(a.player)say('De retour à la fontaine.')}
 function area(src,p,rad,n,apply){for(let b of entities)if(active(b)&&b.team!==src.team&&!isBuilding(b)&&near(p,b,rad+b.r)){if(apply)apply(b);hit(src,b,n)}}
 function release(a,i,p,target){const s=champs[a.champ].spells[i],type=s[4],dist=s[5],n=s[6]*a.power*(1+.07*(a.level-1))*(1+.20*(spellRank(a,i)-1));
- a.recall=0;a.cool[i]=s[3]*(1-.10*(spellRank(a,i)-1))*(a.talents[1]===1?.78:1);a.mp-=manaCost(a,i);let color=accents[a.champ];if(a.player)tone(340+i*100,.17,'triangle');
+ if(a.bag.includes(13))a.echoUntil=clock+5;
+ a.recall=0;a.cool[i]=s[3]*(1-(a.recovery||0))*(1-.10*(spellRank(a,i)-1))*(a.talents[1]===1?.78:1);a.mp-=manaCost(a,i);let color=accents[a.champ];if(a.player)tone(340+i*100,.17,'triangle');
  if(a.champ===3)tidalSpell(a,type,p,n);
  if(type==='zone'||type==='blast'){let at=type==='zone'?a:p,rad=type==='zone'?dist:103;effect('ground',at,at,color,.52,rad);area(a,at,rad,n+(type==='zone'?(a.riposte||0):0),b=>b.stun=clock+(type==='zone'?1:1.45));if(type==='zone')a.riposte=0}
  if(type==='dash'||type==='blink'){a.travel={type,from:P(a.x,a.y),to:p,n,start:clock,duration:Math.max(.14,d(a,p)/(type==='dash'?560:720))};a.target=null;a.dest=null}
- if(type==='shield'){a.shield=n;a.shieldEnd=clock+6;effect('ring',a,a,color,.4,32)}
+ if(type==='shield'){a.shield=n*(1+(a.care||0));a.shieldEnd=clock+6;effect('ring',a,a,color,.4,32)}
  if(type==='bolt')launchBolt(a,p,n);
  if(type==='chain'){let seen=new Set(),from=a,b=target;for(let k=0;b&&k<3;k++){seen.add(b);effect('arc',from,b,color,.42,9);hit(a,b,n*(1-.18*k)*(b.chillBy===a.id&&b.chillUntil>clock?1.35:1));from=b;b=nearest(from,110,c=>active(c)&&c.team!==a.team&&!isBuilding(c)&&!seen.has(c)&&c.kind!=='guardian')}}
  if(type==='root'||type==='frost'){effect('ring',p,p,color,.65,77);area(a,p,77,n,b=>{if(type==='root')b.root=clock+2;else{b.slow=clock+3;b.chillBy=a.id;b.chillUntil=clock+3}})}
- if(type==='heal'){effect('ring',a,a,'#9bffca',.55,dist);for(let b of entities)if(active(b)&&b.team===a.team&&!isBuilding(b)&&near(a,b,dist))b.hp=Math.min(b.maxHp,b.hp+n)}
+ if(type==='heal'){effect('ring',a,a,'#9bffca',.55,dist);for(let b of entities)if(active(b)&&b.team===a.team&&!isBuilding(b)&&near(a,b,dist))restoreBy(a,b,n)}
  if(type==='rain'){for(let k=0;k<3;k++)pending.push({at:clock+k*.38,fn:()=>{effect('rain',p,p,color,.5,90);area(a,p,90,n/3)}})}
  if(type==='vortex'){effect('ring',p,p,color,.85,100);area(a,p,100,n,b=>{let pull=P(b.x+(p.x-b.x)*.58,b.y+(p.y-b.y)*.58);if(walkLine(b,pull)){b.x=pull.x;b.y=pull.y;b.route=null}b.stun=clock+.75})}return true}
 function useBotSpell(a,b){
@@ -494,7 +607,7 @@ function useBotSpell(a,b){
  if(a.champ===3&&a.hp>a.maxHp*.65&&gap>110&&gap<=sp[1][5])cast(a,1,b,b);
  else if(a.champ===1||a.champ===2)cast(a,a.champ===1?2:1,b,b)
 }
-function kitBot(a){let order=[[2,1,0,5],[0,1,5,2],[4,3,0,2],[4,0,3,2]][a.champ];let i=order.find(i=>!a.bag.includes(i));if(i===undefined||a.gold<goods[i][1])return;let g=goods[i];a.gold-=g[1];a.bag.push(i);a[g[3]]+=g[4];if(g[3]==='maxHp')a.hp+=g[4];if(g[3]==='maxMp')a.mp+=g[4]}
+function kitBot(a){let i=botBuilds[a.champ].find(i=>!a.bag.includes(i));if(i!==undefined)purchase(a,i)}
 const squadTypes={
  escort:{label:'Escorte',color:'#94ddc7'}, focus:{label:'Attaque ciblée',color:'#f4b77a'},
  guard:{label:'Tenue de position',color:'#b2c9f3'}, retreat:{label:'Repli',color:'#c6b3e2'}
@@ -620,7 +733,9 @@ $('squadPlace').onclick=startSquadAim;
 $('squadRetreat').onclick=()=>giveDirective('retreat');
 $('squadFree').onclick=()=>giveDirective('free');
 function recordAssistDamage(src,b,n){
- if(b.kind==='hero'&&src.kind==='hero'&&src.team!==b.team&&n>0)b.contributors.set(src,clock)
+ if(b.kind!=='hero'||src.kind!=='hero'||src.team===b.team||n<=0)return;
+ b.contributors.set(src,clock);
+ for(let [helper,at] of src.helpers)if(clock-at<=6)b.contributors.set(helper,clock)
 }
 function awardAssists(src,b){
  for(let [ally,at] of b.contributors){
@@ -647,9 +762,10 @@ function separateRanks(){
 let ranksAt=0;
 function tick(dt){if(mode!=='play'||frozen)return;clock+=dt;tidalStep(dt);shrineCycle(dt);while(tracks.length&&clock-tracks[0].time>2.5)tracks.shift();advanceBolts(dt);if(clock>=nextWave){spawnWave();nextWave+=19}if(guardianAt&&clock>=guardianAt){newGuardian();guardianAt=0}
  for(let e of pending.filter(e=>e.at<=clock))e.fn();pending=pending.filter(e=>e.at>clock);
- for(let a of entities){if(mode!=='play')break;if(!active(a)){if(a.kind==='hero'&&a.dead&&clock>=a.dead)respawn(a);continue}a.cd=Math.max(0,a.cd-dt);if(a.shieldEnd<=clock)a.shield=0;if(a.kind==='hero'){if(a.renew>0){let portion=Math.min(dt,a.renew);a.renew-=portion;a.hp=Math.min(a.maxHp,a.hp+40*portion);a.mp=Math.min(a.maxMp,a.mp+15*portion)}a.cool=a.cool.map(n=>Math.max(0,n-dt));a.gold+=dt*2.7;a.think-=dt;let base=near(a,home[a.team],102);a.hp=Math.min(a.maxHp,a.hp+dt*(base?74:1.8));a.mp=Math.min(a.maxMp,a.mp+dt*((base?34:3.3)+(a.bag.includes(4)?2:0)));if(a.recall){if(clock>=a.recall){a.x=home[a.team].x;a.y=home[a.team].y;a.recall=0;say('Fontaine · soins et échoppe disponibles.')}continue}}
+ for(let a of entities){if(mode!=='play')break;if(!active(a)){if(a.kind==='hero'&&a.dead&&clock>=a.dead)respawn(a);continue}a.cd=Math.max(0,a.cd-dt);if(a.shieldEnd<=clock)a.shield=0;if(a.kind==='hero'){pulseLantern(a);if(a.renew>0){let portion=Math.min(dt,a.renew);a.renew-=portion;a.hp=Math.min(a.maxHp,a.hp+40*portion);a.mp=Math.min(a.maxMp,a.mp+15*portion)}a.cool=a.cool.map(n=>Math.max(0,n-dt));a.gold+=dt*2.7;a.think-=dt;let base=near(a,home[a.team],102);a.hp=Math.min(a.maxHp,a.hp+dt*(base?74:1.8));a.mp=Math.min(a.maxMp,a.mp+dt*((base?34:3.3)+(a.bag.includes(4)?2:0)));if(a.recall){if(clock>=a.recall){a.x=home[a.team].x;a.y=home[a.team].y;a.recall=0;say('Fontaine · soins et échoppe disponibles.')}continue}}
  if(advanceCast(a)||advanceTravel(a)||resolveSwing(a))continue;
- if(a.stun>clock){haltMotion(a);continue}
+ if(a.stun>clock){a.nextCast=null;haltMotion(a);continue}
+ if(a.player&&playNextTechnique(a))continue
  if(isBuilding(a)){let b=nearest(a,a.range,e=>enemy(a,e)&&!isBuilding(e)&&e.team<2&&e.kind==='creep')||nearest(a,a.range,e=>enemy(a,e)&&e.kind==='hero');if(b)attack(a,b);continue}
  if(a.kind==='guardian'){if(!a.angry)continue;let b=a.target;if(!active(b)||!near(b,campHome,230)){a.target=null;a.angry=false;a.x=campHome.x;a.y=campHome.y;a.hp=a.maxHp;continue}if(d(a,b)<=a.range+b.r)attack(a,b);else move(a,b,dt);continue}
  if(a.player){if(driveHero(a,dt)||castApproach(a,dt)||marchStep(a,dt))continue;if(a.target&&(!enemy(a,a.target)||!canSee(a.target)))a.target=null;if(a.dest){if(near(a,a.dest,2)){const next=a.stops.shift();a.dest=next?.p||null;a.fightMove=next?.fight||false;a.focusEnemy=null;haltMotion(a)}else move(a,a.dest,dt);continue}let b=a.target||nearest(a,a.range,e=>enemy(a,e)&&e.team<2);if(b){if(d(a,b)<=a.range+b.r)attack(a,b);else if(a.target)move(a,b,dt)}continue}
@@ -680,6 +796,13 @@ function drawUnit(c,a){
  else{poly(c,[-7,1,-5,-7,-4,-15,2,-20,7,-11,6,-5,8,1,3,1,0,-4,-4,1],dark);poly(c,[-7,-9,-6,-15,-1,-18,5,-15,3,-8],col);poly(c,[-3,-18,-2,-23,3,-25,7,-20,4,-17],light);stroke(c,[P(4,-9),P(a.ranged?10:12,a.ranged?-16:-24)],'#e0d6b7',1.8)}}
  c.restore();if(a.flash>clock){c.save();c.globalAlpha=clamp((a.flash-clock)/.12,0,1);stroke(c,[P(a.x-4,a.y-15),P(a.x+2,a.y-21),P(a.x+5,a.y-15)],'#fff0cf',2);c.restore()}
  if(a.windup){let w=a.windup,t=clamp((clock-w.start)/(w.end-w.start),0,1),x=a.x+a.dir*12,y=a.y-20;let aura=c.createRadialGradient(x,y,0,x,y,5+t*10);aura.addColorStop(0,'#fff2c7');aura.addColorStop(.3,accents[a.champ]+'c0');aura.addColorStop(1,accents[a.champ]+'00');disk(c,x,y,5+t*10,5+t*10,aura)}
+ if(a.player&&(a.windup||a.travel||a.nextCast)){
+  let gesture=a.windup||a.travel,label=a.windup?champs[a.champ].spells[a.windup.i][0]:a.travel?champs[a.champ].spells[1][0]:'';
+  if(a.nextCast)label+=(label?' → ':'')+champs[a.champ].spells[a.nextCast.i][0];
+  c.save();c.font='bold 9px sans-serif';c.textAlign='center';c.fillStyle='#12211fe6';c.fillRect(a.x-66,a.y-76,132,15);
+  c.fillStyle='#ffdf9a';c.fillText(label,a.x,a.y-66,128);
+  if(gesture)c.fillRect(a.x-66,a.y-62,132*clamp((clock-gesture.start)/(gesture.duration||gesture.end-gesture.start),0,1),2);c.restore()
+ }
  if(a.shield>0||a.wardHP>0&&a.wardEnd>clock){c.beginPath();c.arc(a.x,a.y-15,23,0,Math.PI*2);c.strokeStyle='#ffe29e';c.lineWidth=2;c.stroke()}
  if(a.hp<a.maxHp*.995||a.kind==='hero'||isBuilding(a)){let w=a.kind==='core'?54:isBuilding(a)?38:a.kind==='hero'?34:18;let y=a.y-(a.kind==='core'?84:a.kind==='tower'?63:a.kind==='hero'?43:a.kind==='guardian'?48:28);c.fillStyle='#111913';c.fillRect(a.x-w/2-1,y-1,w+2,5);c.fillStyle=col;c.fillRect(a.x-w/2,y,w*a.hp/a.maxHp,3);if(a.kind==='hero'){c.textAlign='center';c.font='bold 8px sans-serif';c.fillStyle=a.player?'#ffe5a0':'#e2e8de';c.fillText(champs[a.champ].name+'  '+a.level,a.x,y-3)}}
 }
@@ -702,8 +825,8 @@ function draw(dt){let v=size(canvas),cam=project(v,dt);lastCam=cam;ctx.setTransf
 function worldPoint(ev){let r=canvas.getBoundingClientRect();return P((ev.clientX-r.left)/lastCam.scale+lastCam.x,(ev.clientY-r.top)/lastCam.scale+lastCam.y)}
 function order(p,append=false,fromRadar=false){if(mode!=='play'||frozen||p.x<0||p.y<0||p.x>W||p.y>H)return;if(squadAim){placeDirective(p,fromRadar);return}if(!active(hero))return;let target=pickAt(p);
  if(aim>=0){let s=champs[chosen].spells[aim],type=s[4],pt=type==='chain'&&target?target:p;
- if(!['tide','bolt','dash','surf','blink'].includes(type)&&d(hero,pt)>s[5]+2&&(type!=='chain'||target&&!isBuilding(target))){setApproach(aim,pt,type==='chain'?target:null);return}
- if(!cast(hero,aim,pt,target)){say(type==='chain'&&(!target||isBuilding(target))?'Vise un soldat ou un héros ennemi.':d(hero,pt)>s[5]+2?'Hors de portée.':type==='dash'||type==='blink'||type==='surf'?'Passage bloqué.':'Pouvoir indisponible.');return}
+ if(!hero.windup&&!hero.travel&&!['tide','bolt','dash','surf','blink'].includes(type)&&d(hero,pt)>s[5]+2&&(type!=='chain'||target&&!isBuilding(target))){setApproach(aim,pt,type==='chain'?target:null);return}
+ if(!requestTechnique(aim,pt,type==='chain'?target:null)){say(type==='chain'&&(!target||isBuilding(target))?'Vise un soldat ou un héros ennemi.':d(hero,pt)>s[5]+2?'Hors de portée.':type==='dash'||type==='blink'||type==='surf'?'Passage bloqué.':'Pouvoir indisponible.');return}
  aim=-1;keyAim=null;hud();return}
  if(target&&protectedCore(target)){say('Détruis une des trois tours pour exposer le Cœur.');return}
  if(!append||!hero.dest){interrupt(hero);hero.recall=0}let fight=attackMarch;attackMarch=false;
@@ -711,8 +834,8 @@ function order(p,append=false,fromRadar=false){if(mode!=='play'||frozen||p.x<0||
  else destination(hero,p,append,fight);
  hud()
 }
-function spellInput(i){stopSquadAim();if(mode!=='play'||frozen||!active(hero))return;let s=champs[chosen].spells[i];attackMarch=false;hero.approach=null;if(hero.windup||hero.travel){say('Geste en cours.');return}if(i===3&&hero.level<6){say('Pouvoir ultime disponible au niveau 6.');return}if(hero.cool[i]>0||hero.mp<manaCost(hero,i)||hero.stun>clock){say(hero.cool[i]>0?'Recharge en cours.':hero.mp<manaCost(hero,i)?'Mana insuffisant.':'Héros étourdi.');return}
- if(['shield','zone','heal'].includes(s[4])){aim=-1;cast(hero,i,hero)}else{aim=aim===i?-1:i;if(aim>=0)say(s[0]+' · '+(s[4]==='chain'?'vise un ennemi':'vise le terrain')+' · clic ou relâche la touche après avoir visé · Échap annule')}hud()}
+function spellInput(i){stopSquadAim();if(mode!=='play'||frozen||!active(hero))return;let s=champs[chosen].spells[i];attackMarch=false;hero.approach=null;if(hero.windup?.i===i){say('Technique en préparation.');return}if(i===3&&hero.level<6){say('Pouvoir ultime disponible au niveau 6.');return}if(hero.cool[i]>0||hero.mp<manaCost(hero,i)||hero.stun>clock){say(hero.cool[i]>0?'Recharge en cours.':hero.mp<manaCost(hero,i)?'Mana insuffisant.':'Héros étourdi.');return}
+ if(['shield','zone','heal'].includes(s[4])){aim=-1;requestTechnique(i,hero)}else{aim=aim===i?-1:i;if(aim>=0)say(s[0]+' · '+(s[4]==='chain'?'vise un ennemi':'vise le terrain')+' · clic ou relâche la touche après avoir visé · Échap annule')}hud()}
 function recall(){stopSquadAim();if(mode!=='play'||frozen||!active(hero))return;if(near(hero,home[0],95)){say('Tu es déjà à la fontaine.');return}if(hero.travel)return;clearOrders(hero);interrupt(hero);haltMotion(hero);hero.target=null;hero.dest=null;aim=-1;hero.recall=clock+4;say('Rappel dans 4 s · un ordre ou un coup reçu l’interrompt.',4);hud()}
 function timeText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function buildSpells(){let s=champs[chosen];$('abilities').replaceChildren();s.spells.forEach((v,i)=>{let b=document.createElement('button');b.className='spell';b.title=v[7]+' • Rang '+spellRank(hero,i)+'/3 • '+v[2]+' mana • '+v[3]+' s';b.innerHTML='<small>'+(directKeys?String(i+1):keys[i])+'</small><span class="sigil">'+v[1]+'</span><b>'+v[0]+'</b><em></em>';b.onclick=()=>spellInput(i);$('abilities').append(b)});$('name').textContent=s.name;$('face').style.setProperty('--face',chosen*50+'%');$('face').classList.toggle('nacre',chosen===3)}
@@ -720,11 +843,9 @@ function hud(){if(!hero)return;squadHud();$('cancelCast').hidden=mode!=='play'||
  $('clock').textContent=timeText(clock);$('killsA').textContent=scores[0];$('killsB').textContent=scores[1];$('shop').textContent='Échoppe · '+Math.floor(hero.gold)+' or';$('recall').textContent=hero.recall?'Rappel · '+Math.ceil(hero.recall-clock)+' s':'Rappel · B';
  $('talents').textContent=hero.points?'Techniques · '+hero.points+' pt':talentTier(hero)>=0?'✦ Choisir un talent':'Progression · T';$('talents').style.color=talentTier(hero)>=0?'#ffe09c':'';let towers=entities.filter(e=>e.team===1&&e.kind==='tower'&&active(e)).length;
  $('objective').textContent=!active(hero)?'Réapparition dans '+Math.max(0,Math.ceil(hero.dead-clock))+' s':(towers===3?'Détruis une tour pour ouvrir le Cœur':'Cœur adverse exposé')+' · Vague '+wave+(buffUntil[0]>clock?' · Gardien '+Math.ceil(buffUntil[0]-clock)+' s':'');
- [...$('abilities').children].forEach((b,i)=>{let locked=i===3&&hero.level<6;b.querySelector('em').textContent=hero.windup?.i===i?'Préparation…':locked?'Niveau 6':hero.cool[i]>.01?Math.ceil(hero.cool[i])+' s':manaCost(hero,i)+' mana';b.disabled=!active(hero)||!!hero.windup||!!hero.travel||locked||hero.cool[i]>.01||hero.mp<manaCost(hero,i)||frozen;b.classList.toggle('aim',aim===i)});relicHud();if(shopOpen&&$('modal').open)renderShop()}
-function renderShop(){let inBase=active(hero)&&near(hero,home[0],108);$('modalTitle').textContent='Échoppe de la fontaine';let html='<p>'+Math.floor(hero.gold)+' or · '+(inBase?'Achats disponibles à la fontaine.':'Reviens à la fontaine pour acheter (B).')+'</p>'+shopRelics(inBase)+'<div class="micro">Équipement passif</div><div class="items">';goods.forEach((g,i)=>{let owned=hero.bag.includes(i);html+='<button class="item" data-item="'+i+'" '+(owned||!inBase||hero.gold<g[1]?'disabled':'')+'>'+g[0]+' <b>'+(owned?'✓':g[1]+' or')+'</b><small>'+g[2]+'</small></button>'});$('modalBody').innerHTML=html+'</div><div class="inv">Inventaire · '+([...hero.bag.map(i=>goods[i][0]),...hero.relicBag.map(i=>relics[i].name)].join(' · ')||'vide')+'</div>'}
-function buy(i){let g=goods[i];if(!g||!active(hero)||!near(hero,home[0],108)||hero.bag.includes(i)||hero.gold<g[1])return;hero.gold-=g[1];hero.bag.push(i);hero[g[3]]+=g[4];if(g[3]==='maxHp')hero.hp+=g[4];if(g[3]==='maxMp')hero.mp+=g[4];tone(625);hud()}
-function openModal(shop){if($('modal').open||mode==='end')return;resetInput();shopOpen=shop;if(shop)renderShop();else{$('modalTitle').textContent='Commandes de l’arène';$('modalBody').innerHTML='<p><b>Marcher et combattre.</b> Clique ou touche le sol pour marcher, ou un ennemi pour le poursuivre et l’attaquer. Les flèches du clavier permettent de te placer au pas près. Maj-clic ajoute une étape. F puis un clic avance en combattant. S interrompt tes ordres. Les bois denses et la rivière imposent des détours. À l’arrêt, ton héros attaque à portée. Le clic droit donne aussi un ordre. La minicarte permet un déplacement lointain.</p><p><b>Pouvoirs.</b> Utilise A, Z, E, R (Q et W fonctionnent aussi), ou les quatre boutons. Pour viser, appuie brièvement puis clique. À la souris, tu peux aussi maintenir la touche et la relâcher sur le terrain. Sur écran tactile, glisse sur la carte puis relâche pour lancer. Si une zone est trop loin, ton héros s’en approche avant de lancer. Le repère indique la trajectoire ou la zone. Échap annule la visée ou la préparation avant le départ du sort. Un ordre de déplacement interrompt aussi la préparation, sans consommer de mana. Choisis un talent avec T aux niveaux 3 et 7. Le dernier pouvoir se débloque au niveau 6.</p><p><b>Économie.</b> Reste près des soldats ennemis qui tombent pour gagner de l’expérience. Porte le dernier coup pour gagner de l’or. B te ramène à la fontaine après 4 secondes. P ouvre l’échoppe. Les objets actifs se déclenchent avec 1, 2 et 3 ou depuis l’inventaire. Les deux sanctuaires s’éveillent en alternance. Reste 3 secondes dans leur cercle sans héros adverse pour gagner la récompense.</p><p><b>Équipe (G).</b> Sélectionne un allié ou les deux. Demande une escorte, un repli, ou désigne un ennemi ou une position sur le terrain ou la minicarte. Les alliés reprennent leur voie à la fin de l’ordre. Blesser un héros dans les 9 secondes avant son élimination par ton équipe rapporte une assistance et 48 or.</p><p><b>Victoire.</b> Accompagne les vagues, détruis une tour puis le Cœur. Chaque troisième vague amène un engin de siège. Le Gardien violet au nord du pont central confère un bonus de dégâts à l’équipe qui l’achève.</p>'}if(!shop&&directKeys)$('modalBody').innerHTML='<p><b>Pilotage direct.</b> ZQSD ou WASD pour marcher, 1 à 4 pour les pouvoirs, C / V / X pour les objets, H pour arrêter.</p>'+$('modalBody').innerHTML.replace('S interrompt','H interrompt').replace('A, Z, E, R (Q et W fonctionnent aussi)','1, 2, 3, 4').replace('avec 1, 2 et 3','avec C, V et X');$('modal').showModal();frameAt=0}
-$('modalBody').onclick=e=>{let v=e.target.closest('[data-relic]');if(v){buyRelic(Number(v.dataset.relic));return}let r=e.target.closest('[data-rank]');if(r){if(upgradeSpell(hero,Number(r.dataset.rank))){$('modal').close();buildSpells();hud();say('Technique renforcée.')}return}let b=e.target.closest('[data-item]');if(b)buy(Number(b.dataset.item));const t=e.target.closest('[data-talent]');if(t){learn(hero,Number(t.dataset.talent));$('modal').close();hud()}};$('close').onclick=()=>$('modal').close();$('modal').onclose=()=>{shopOpen=false;frameAt=0;if(mode==='play')canvas.focus()};$('shop').onclick=()=>openModal(true);$('help').onclick=()=>openModal(false);$('recall').onclick=recall;
+ [...$('abilities').children].forEach((b,i)=>{let locked=i===3&&hero.level<6;b.querySelector('em').textContent=hero.windup?.i===i?'Préparation…':hero.nextCast?.i===i?'À suivre':locked?'Niveau 6':hero.cool[i]>.01?Math.ceil(hero.cool[i])+' s':manaCost(hero,i)+' mana';b.disabled=!active(hero)||hero.windup?.i===i||locked||hero.cool[i]>.01||hero.mp<manaCost(hero,i)||frozen;b.classList.toggle('aim',aim===i)});relicHud();if(shopOpen&&$('modal').open)renderShop()}
+function openModal(shop){if($('modal').open||mode==='end')return;resetInput();shopOpen=shop;if(shop)renderShop();else{$('modalTitle').textContent='Commandes de l’arène';$('modalBody').innerHTML='<p><b>Marcher et combattre.</b> Clique ou touche le sol pour marcher, ou un ennemi pour le poursuivre et l’attaquer. Les flèches du clavier permettent de te placer au pas près. Maj-clic ajoute une étape. F puis un clic avance en combattant. S interrompt tes ordres. Les bois denses et la rivière imposent des détours. À l’arrêt, ton héros attaque à portée. Le clic droit donne aussi un ordre. La minicarte permet un déplacement lointain.</p><p><b>Pouvoirs.</b> Utilise A, Z, E, R (Q et W fonctionnent aussi), ou les quatre boutons. Pour viser, appuie brièvement puis clique. À la souris, tu peux aussi maintenir la touche et la relâcher sur le terrain. Sur écran tactile, glisse sur la carte puis relâche pour lancer. Si une zone est trop loin, ton héros s’en approche avant de lancer. Le repère indique la trajectoire ou la zone. Échap annule la visée ou la préparation avant le départ du sort. Un ordre de déplacement interrompt aussi la préparation, sans consommer de mana. Choisis un talent avec T aux niveaux 3 et 7. Pendant une préparation ou une charge, tu peux déjà choisir et viser le prochain sort. Il part dès que ton héros est libre. Échap efface aussi cet enchaînement. Le dernier pouvoir se débloque au niveau 6.</p><p><b>Économie.</b> Reste près des soldats ennemis qui tombent pour gagner de l’expérience. Porte le dernier coup pour gagner de l’or. B te ramène à la fontaine après 4 secondes. P ouvre l’échoppe. Choisis parmi les familles DPS, support, tank et mage. Tu disposes de quatre emplacements passifs et peux revendre à 65 % du prix à la fontaine. Les objets actifs se déclenchent avec 1, 2 et 3 ou depuis l’inventaire. Les deux sanctuaires s’éveillent en alternance. Reste 3 secondes dans leur cercle sans héros adverse pour gagner la récompense.</p><p><b>Équipe (G).</b> Sélectionne un allié ou les deux. Demande une escorte, un repli, ou désigne un ennemi ou une position sur le terrain ou la minicarte. Les alliés reprennent leur voie à la fin de l’ordre. Blesser un héros dans les 9 secondes avant son élimination par ton équipe rapporte une assistance et 48 or.</p><p><b>Victoire.</b> Accompagne les vagues, détruis une tour puis le Cœur. Chaque troisième vague amène un engin de siège. Le Gardien violet au nord du pont central confère un bonus de dégâts à l’équipe qui l’achève.</p>'}if(!shop&&directKeys)$('modalBody').innerHTML='<p><b>Pilotage direct.</b> ZQSD ou WASD pour marcher, 1 à 4 pour les pouvoirs, C / V / X pour les objets, H pour arrêter.</p>'+$('modalBody').innerHTML.replace('S interrompt','H interrompt').replace('A, Z, E, R (Q et W fonctionnent aussi)','1, 2, 3, 4').replace('avec 1, 2 et 3','avec C, V et X');$('modal').showModal();frameAt=0}
+$('modalBody').onclick=e=>{let filter=e.target.closest('[data-build]');if(filter){shopRole=filter.dataset.build;renderShop();return}let sale=e.target.closest('[data-sell]');if(sale){sell(Number(sale.dataset.sell));return}let v=e.target.closest('[data-relic]');if(v){buyRelic(Number(v.dataset.relic));return}let r=e.target.closest('[data-rank]');if(r){if(upgradeSpell(hero,Number(r.dataset.rank))){$('modal').close();buildSpells();hud();say('Technique renforcée.')}return}let b=e.target.closest('[data-item]');if(b)buy(Number(b.dataset.item));const t=e.target.closest('[data-talent]');if(t){learn(hero,Number(t.dataset.talent));$('modal').close();hud()}};$('close').onclick=()=>$('modal').close();$('modal').onclose=()=>{shopOpen=false;frameAt=0;if(mode==='play')canvas.focus()};$('shop').onclick=()=>openModal(true);$('help').onclick=()=>openModal(false);$('recall').onclick=recall;
 function togglePause(){if(mode!=='play')return;resetInput();frozen=!frozen;$('pause').textContent=frozen?'Reprendre':'Pause';if(frozen)say('Partie en pause.',2);else $('msg').hidden=true;hud();frameAt=0}
 $('pause').onclick=togglePause;$('audio').onclick=()=>{sounding=!sounding;if(sounding){let AC=window.AudioContext||window.webkitAudioContext;if(AC){synth??=new AC();synth.resume().catch(()=>{});tone(460)}}$('audio').setAttribute('aria-pressed',String(sounding));$('audio').textContent=sounding?'Son activé':'Son ♩'};
 $('zoom').onclick=()=>{view=!view;$('zoom').textContent=view?'Suivre le héros':'Vue tactique'};canvas.oncontextmenu=e=>e.preventDefault();
